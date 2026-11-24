@@ -1,6 +1,6 @@
 #include "dipswitch.h"
 
-Dipswitch::Dipswitch(uint8_t *switchPins, uint8_t count)
+Dipswitch::Dipswitch(const uint8_t *switchPins, uint8_t count)
 {
     numPins = count > 5 ? 5 : count;
     for (uint8_t i = 0; i < numPins; i++)
