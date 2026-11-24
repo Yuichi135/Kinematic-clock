@@ -6,7 +6,7 @@
 class Led
 {
 public:
-    Led(uint8_t pin)
+    Led(const uint8_t pin)
     {
         _pin = pin;
         _alarm = 0;

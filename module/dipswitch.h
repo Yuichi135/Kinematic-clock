@@ -12,7 +12,7 @@ private:
     uint8_t numPins;
 
 public:
-    Dipswitch(uint8_t *switchPins, uint8_t count);
+    Dipswitch(const uint8_t *switchPins, uint8_t count);
     void begin();
     uint8_t readValue();
 };
