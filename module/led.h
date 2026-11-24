@@ -20,19 +20,14 @@ public:
 
     void on()
     {
-        cancel_alarm(_alarm);
+        stopPulsing();
         digitalWrite(_pin, HIGH);
     };
 
     void off()
     {
-        cancel_alarm(_alarm);
+        stopPulsing();
         digitalWrite(_pin, LOW);
-    };
-
-    void toggle()
-    {
-        digitalWrite(_pin, !digitalRead(_pin));
     };
 
     void pulse(uint32_t duration_ms)
@@ -45,6 +40,11 @@ public:
         _alarm = add_alarm_in_ms(_intervalMs, Led::alarmCallback, this, true);
     };
 
+    bool isPulsing()
+    {
+        return (_alarm != 0);
+    };
+
 private:
     static int64_t alarmCallback(alarm_id_t id, void *self)
     {
@@ -52,6 +52,20 @@ private:
         led->toggle();
 
         return (int64_t)led->_intervalMs * 1000;
+    }
+
+    void toggle()
+    {
+        digitalWrite(_pin, !digitalRead(_pin));
+    };
+
+    void stopPulsing()
+    {
+        if (_alarm == 0)
+            return;
+
+        cancel_alarm(_alarm);
+        _alarm = 0;
     }
 
     uint8_t _pin;
