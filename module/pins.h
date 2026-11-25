@@ -27,6 +27,11 @@ namespace Pins
     constexpr MotorPins BKA30D_C_PINS = {4, 5};
     constexpr MotorPins BKA30D_D_PINS = {6, 7};
 
+    constexpr MotorPins BKA30D_E_PINS = {8, 9};
+    constexpr MotorPins BKA30D_F_PINS = {10, 11};
+    constexpr MotorPins BKA30D_G_PINS = {12, 13};
+    constexpr MotorPins BKA30D_H_PINS = {14, 15};
+
     constexpr uint8_t AX12017_RESET1_PIN = 16;
     constexpr uint8_t AX12017_RESET2_PIN = 17;
 }
