@@ -13,13 +13,27 @@ public:
     void moveTo(long position);
     void moveTo(long positionA, long positionB);
 
+    bool moveTimed(long position, long timeMs);
+    bool moveTimed(long positionA, long positionB, long timeMs);
+
     void run();
 
 private:
     AccelStepper stepperA;
     AccelStepper stepperB;
 
+    const uint microsteps = 12;
+    const uint defaultSpeed = 1500;
+    const float defaultAcceleration = 500;
+
+    const float V = 4000;
+    const float A = 20000;
+
     void setupMotor(AccelStepper &stepper, const MotorPins motorPins);
+    void resetLimits(AccelStepper &stepper);
+
+    bool moveTimed(AccelStepper &stepper, long target, long ms);
+    float moveTime(float d, float u, float a, float vm);
 };
 
 #endif // BKA30D_H

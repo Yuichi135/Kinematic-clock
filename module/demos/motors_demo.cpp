@@ -40,21 +40,49 @@ void loop()
             bka30d_2.moveTo(static_cast<long>(0));
             bka30d_3.moveTo(static_cast<long>(0));
             bka30d_4.moveTo(static_cast<long>(0));
-            Serial.println("Move to 0");
+            Serial.println("Moving to 0");
             break;
         case '1':
             bka30d_1.moveTo(90);
             bka30d_2.moveTo(180);
             bka30d_3.moveTo(270);
             bka30d_4.moveTo(360);
-            Serial.println("Move to +");
+            Serial.println("Moving +");
             break;
         case '2':
             bka30d_1.moveTo(-90);
             bka30d_2.moveTo(-180);
             bka30d_3.moveTo(-270);
             bka30d_4.moveTo(-360);
-            Serial.println("Move to -");
+            Serial.println("Moving -");
+            break;
+        case '\t':
+            bka30d_1.moveTimed(0, 5000);
+            bka30d_2.moveTimed(0, 5000);
+            bka30d_3.moveTimed(0, 5000);
+            bka30d_4.moveTimed(0, 5000);
+            Serial.println("Moving to 0 in 5s");
+            break;
+        case 'q':
+            bka30d_1.moveTimed(90, 5000);
+            bka30d_2.moveTimed(180, 5000);
+            bka30d_3.moveTimed(270, 5000);
+            bka30d_4.moveTimed(360, 5000);
+            Serial.println("Moving + in 5s");
+            break;
+        case 'w':
+            bka30d_1.moveTimed(-90, 5000);
+            bka30d_2.moveTimed(-180, 5000);
+            bka30d_3.moveTimed(-270, 5000);
+            bka30d_4.moveTimed(-360, 5000);
+            Serial.println("Moving - in 5s");
+            break;
+        case 'e':
+            bka30d_1.moveTimed(360, 5000);
+            bka30d_2.moveTimed(720, 5000);
+            bka30d_3.moveTimed(1080, 5000);
+            bka30d_4.moveTimed(1440, 5000);
+            Serial.println("Moving +++ in 5s");
             break;
         default:
             break;
