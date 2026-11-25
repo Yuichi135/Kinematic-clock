@@ -1,30 +1,16 @@
 #include "BKA30D.h"
 
-BKA30D::BKA30D(FastAccelStepperEngine *engine)
+BKA30D::BKA30D(const MotorPins internalPins, const MotorPins externalPins)
 {
-    _engine = engine;
+    setupMotor(stepperA, internalPins);
+    setupMotor(stepperB, externalPins);
 }
 
-void BKA30D::setInternalMotorPins(const MotorPins motorPins)
+void BKA30D::setupMotor(AccelStepper &stepper, const MotorPins motorPins)
 {
-    setMotorPins(stepperA, motorPins);
-}
-
-void BKA30D::setExternalMotorPins(const MotorPins motorPins)
-{
-    setMotorPins(stepperB, motorPins);
-}
-
-void BKA30D::setMotorPins(FastAccelStepper *&stepper, const MotorPins motorPins)
-{
-    stepper = _engine->stepperConnectToPin(motorPins.stepPin);
-    if (stepper)
-    {
-        stepper->setDirectionPin(motorPins.dirPin);
-
-        stepper->setSpeedInHz(10000);
-        stepper->setAcceleration(1000);
-    }
+    stepper = AccelStepper(AccelStepper::DRIVER, motorPins.stepPin, motorPins.dirPin);
+    stepper.setMaxSpeed(2500);
+    stepper.setAcceleration(500);
 }
 
 void BKA30D::moveTo(long *positions)
@@ -39,6 +25,12 @@ void BKA30D::moveTo(long position)
 
 void BKA30D::moveTo(long positionA, long positionB)
 {
-    stepperA->moveTo(positionA * 12);
-    stepperB->moveTo(-positionB * 12); // External motor is reversed
+    stepperA.moveTo(positionA * 12);
+    stepperB.moveTo(-positionB * 12); // External motor is reversed
+}
+
+void BKA30D::run()
+{
+    stepperA.run();
+    stepperB.run();
 }

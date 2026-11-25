@@ -1,27 +1,25 @@
 #ifndef BKA30D_H
 #define BKA30D_H
 
-#include <FastAccelStepper.h>
+#include <AccelStepper.h>
 #include "pins.h"
 
 class BKA30D
 {
 public:
-    BKA30D(FastAccelStepperEngine *engine);
-
-    void setInternalMotorPins(const MotorPins motorPins);
-    void setExternalMotorPins(const MotorPins motorPins);
+    BKA30D(const MotorPins internalPins, const MotorPins externalPins);
 
     void moveTo(long *positions);
     void moveTo(long position);
     void moveTo(long positionA, long positionB);
 
-private:
-    FastAccelStepperEngine *_engine;
-    FastAccelStepper *stepperA;
-    FastAccelStepper *stepperB;
+    void run();
 
-    void setMotorPins(FastAccelStepper *&stepper, const MotorPins motorPins);
+private:
+    AccelStepper stepperA;
+    AccelStepper stepperB;
+
+    void setupMotor(AccelStepper &stepper, const MotorPins motorPins);
 };
 
 #endif // BKA30D_H
