@@ -1,15 +1,29 @@
 #include <Wire.h>
 #include "../pins.h"
+#include "i2c.h"
+
+using namespace Protocol;
+
+I2CLink link(Wire1);
 
 void onReceive(int len)
 {
-    while (Wire1.available())
-        Wire1.read();
-}
+    if (len < 1)
+        return;
 
-void onRequest()
-{
-    Wire1.write(0x42);
+    switch (link.receiveType())
+    {
+    case MessageType::Led:
+    {
+        LedCommand msg;
+        if (!link.receive(msg))
+            break;
+
+        Serial.println("Received LED command: " + msg.on);
+        digitalWrite(LED_BUILTIN, (msg.on) ? HIGH : LOW);
+        break;
+    };
+    };
 }
 
 void setup()
@@ -20,11 +34,8 @@ void setup()
     Wire1.setSCL(Pins::I2C_SCL_PIN);
     Wire1.begin(0x10);
     Wire1.onReceive(onReceive);
-    Wire1.onRequest(onRequest);
 }
 
 void loop()
 {
-    digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN));
-    delay(500);
 }
