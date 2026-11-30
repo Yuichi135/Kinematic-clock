@@ -39,10 +39,17 @@ void loop()
             sendToAll(LedCommand{1, 0});
             break;
         case '2':
-            sendToAll(TargetCommand{0, 0, 5000});
+            sendToAll(TargetCommand{{0, 0}, {0, 0}, {0, 0}, {0, 0}, 5000});
             break;
         case '3':
-            sendToAll(TargetCommand{360, -360, 5000});
+            TargetCommand cmd;
+            cmd.motor1 = motorPositions{360, -360};
+            cmd.motor2 = motorPositions{360, -360};
+            cmd.motor3 = motorPositions{360, -360};
+            cmd.motor4 = motorPositions{360, -360};
+            cmd.timeMs = 5000;
+
+            sendToAll(cmd);
             break;
         }
     }

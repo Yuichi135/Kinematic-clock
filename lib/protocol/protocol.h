@@ -10,7 +10,7 @@ namespace Protocol
         Ping,
         Mode,
         Targets,
-        Limit,
+        Limits,
         Led,
     };
 
@@ -21,6 +21,12 @@ namespace Protocol
         TIMED,
         CC,
         CW,
+    };
+
+    struct motorPositions
+    {
+        int16_t positionA;
+        int16_t positionB;
     };
 
     struct __attribute__((packed)) PingCommand
@@ -35,11 +41,23 @@ namespace Protocol
         TransitionMode transition;
     };
 
+    struct __attribute__((packed)) LimitsCommand
+    {
+        static constexpr MessageType ID = MessageType::Limits;
+        float accelerationA;
+        uint16_t speedA;
+        float accelerationB;
+        uint16_t speedB;
+    };
+
     struct __attribute__((packed)) TargetCommand
     {
         static constexpr MessageType ID = MessageType::Targets;
-        int32_t positionA;
-        int32_t positionB;
+
+        motorPositions motor1;
+        motorPositions motor2;
+        motorPositions motor3;
+        motorPositions motor4;
         int32_t timeMs;
     };
 

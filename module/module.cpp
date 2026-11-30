@@ -111,8 +111,8 @@ void Module::handleLed(LedCommand cmd)
 
 void Module::handleTarget(TargetCommand cmd)
 {
-    _bka30d_1.moveTimed(cmd.positionA, cmd.positionB, cmd.timeMs);
-    _bka30d_2.moveTimed(cmd.positionA, cmd.positionB, cmd.timeMs);
-    _bka30d_3.moveTimed(cmd.positionA, cmd.positionB, cmd.timeMs);
-    _bka30d_4.moveTimed(cmd.positionA, cmd.positionB, cmd.timeMs);
+    _bka30d_1.moveTimed(cmd.motor1.positionA, cmd.motor1.positionB, cmd.timeMs);
+    _bka30d_2.moveTimed(cmd.motor2.positionA, cmd.motor2.positionB, cmd.timeMs);
+    _bka30d_3.moveTimed(cmd.motor3.positionA, cmd.motor3.positionB, cmd.timeMs);
+    _bka30d_4.moveTimed(cmd.motor3.positionA, cmd.motor4.positionB, cmd.timeMs);
 }
