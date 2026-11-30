@@ -1,4 +1,9 @@
 #include "module.h"
+#include "i2c.h"
+
+using namespace Protocol;
+
+Module *Module::_instance = nullptr;
 
 Module::Module()
     : _dip(Pins::SWITCH_PINS, sizeof(Pins::SWITCH_PINS)),
@@ -6,7 +11,9 @@ Module::Module()
       _bka30d_1(Pins::BKA30D_G_PINS, Pins::BKA30D_H_PINS),
       _bka30d_2(Pins::BKA30D_E_PINS, Pins::BKA30D_F_PINS),
       _bka30d_3(Pins::BKA30D_C_PINS, Pins::BKA30D_D_PINS),
-      _bka30d_4(Pins::BKA30D_A_PINS, Pins::BKA30D_B_PINS)
+      _bka30d_4(Pins::BKA30D_A_PINS, Pins::BKA30D_B_PINS),
+      _connected(false),
+      _link(Wire1)
 {
     _dip.begin();
     _led.begin();
@@ -16,18 +23,14 @@ Module::Module()
 
 void Module::init()
 {
-    _Address = _dip.readValue();
+    _address = _dip.readValue() + 16; // Switches range from 0 - 31, I2C addresses below 0x08 are reserved
 
     pinMode(Pins::AX12017_RESET1_PIN, OUTPUT);
     pinMode(Pins::AX12017_RESET2_PIN, OUTPUT);
     digitalWrite(Pins::AX12017_RESET1_PIN, HIGH);
     digitalWrite(Pins::AX12017_RESET2_PIN, HIGH);
 
-    return;
     setupI2C();
-
-    // Wait for controller connection
-    _led.off();
 }
 
 void Module::update()
@@ -40,18 +43,76 @@ void Module::update()
 
 void Module::setupI2C()
 {
+    _instance = this;
+    delay(10);
+
     // Set I2C pins & address
-    return;
+    Wire1.setSDA(Pins::I2C_SDA_PIN);
+    Wire1.setSCL(Pins::I2C_SCL_PIN);
+    Wire1.begin(_address);
+    Wire1.onReceive(onReceiveStatic);
 }
 
-void Module::onReceive()
+void Module::onReceiveStatic(int bytes)
 {
-    // Callback
-    return;
+    if (!_instance)
+        return;
+
+    _instance->onReceive(bytes);
 }
 
-void Module::processCommand()
+void Module::onReceive(int bytes)
 {
-    // Go to positions
-    return;
+    if (bytes < 1)
+        return;
+
+    if (!_connected)
+    {
+        _connected = true;
+        _led.off();
+    }
+
+    switch (_link.receiveType())
+    {
+    case MessageType::Led:
+    {
+        LedCommand msg;
+        if (!_link.receive(msg))
+            break;
+
+        handleLed(msg);
+        break;
+    }
+    case MessageType::Targets:
+    {
+        TargetCommand msg;
+        if (!_link.receive(msg))
+            break;
+
+        handleTarget(msg);
+        break;
+    }
+    };
+}
+
+void Module::handleLed(LedCommand cmd)
+{
+    if (!cmd.on)
+    {
+        _led.off();
+        return;
+    }
+
+    if (cmd.pulseTime != 0)
+        _led.pulse(cmd.pulseTime);
+    else
+        _led.on();
+}
+
+void Module::handleTarget(TargetCommand cmd)
+{
+    _bka30d_1.moveTimed(cmd.positionA, cmd.positionB, cmd.timeMs);
+    _bka30d_2.moveTimed(cmd.positionA, cmd.positionB, cmd.timeMs);
+    _bka30d_3.moveTimed(cmd.positionA, cmd.positionB, cmd.timeMs);
+    _bka30d_4.moveTimed(cmd.positionA, cmd.positionB, cmd.timeMs);
 }
