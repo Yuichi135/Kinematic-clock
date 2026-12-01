@@ -34,6 +34,7 @@ private:
     void onReceive(int bytes);
     void handleLed(Protocol::LedCommand cmd);
     void handleTarget(Protocol::TargetCommand cmd);
+    void handleSingleTarget(Protocol::SingleTargetCommand cmd);
 };
 
 #endif // MODULE_H

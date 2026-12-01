@@ -10,6 +10,7 @@ namespace Protocol
         Ping,
         Mode,
         Targets,
+        SingleTarget,
         Limits,
         Led,
     };
@@ -58,6 +59,15 @@ namespace Protocol
         motorPositions motor2;
         motorPositions motor3;
         motorPositions motor4;
+        int32_t timeMs;
+    };
+
+    struct __attribute__((packed)) SingleTargetCommand
+    {
+        static constexpr MessageType ID = MessageType::SingleTarget;
+
+        uint8_t motorIndex;
+        motorPositions target;
         int32_t timeMs;
     };
 

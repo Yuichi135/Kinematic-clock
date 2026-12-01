@@ -1,45 +1,22 @@
 #include "controller.h"
 #include "Wire.h"
 #include "Arduino.h"
+#include "i2c.h"
 
 Controller::Controller() : _i2cLink(Wire), _deviceCount(0)
 {
+    Serial.println("Controller created");
 }
 
 void Controller::init()
 {
+    Serial.println("Initializing controller...");
     Wire.begin(_sdaPin, _sclPin);
     scanI2C();
 }
 
 void Controller::update()
 {
-    while (Serial.available())
-    {
-        char c = Serial.read();
-        switch (c)
-        {
-        case '0':
-            sendToAll(LedCommand{0, 0});
-            break;
-        case '1':
-            sendToAll(LedCommand{1, 0});
-            break;
-        case '2':
-            sendToAll(TargetCommand{{0, 0}, {0, 0}, {0, 0}, {0, 0}, 5000});
-            break;
-        case '3':
-            TargetCommand cmd;
-            cmd.motor1 = motorPositions{360, -360};
-            cmd.motor2 = motorPositions{360, -360};
-            cmd.motor3 = motorPositions{360, -360};
-            cmd.motor4 = motorPositions{360, -360};
-            cmd.timeMs = 5000;
-
-            sendToAll(cmd);
-            break;
-        }
-    }
 }
 
 void Controller::scanI2C()
@@ -75,6 +52,10 @@ void Controller::sendToAll(const T &msg)
     for (uint8_t i = 0; i < _deviceCount; i++)
     {
         if (!_i2cLink.send(_addresses[i], msg))
-            Serial.printf("Send to 0x%02X failed\n", _addresses[i]);
+            Serial.printf("Failed to send message to device 0x%02X\n", _addresses[i]);
     }
 }
+
+template void Controller::sendToAll<Protocol::LimitsCommand>(const Protocol::LimitsCommand &);
+template void Controller::sendToAll<Protocol::LedCommand>(const Protocol::LedCommand &);
+template void Controller::sendToAll<Protocol::SingleTargetCommand>(const Protocol::SingleTargetCommand &);

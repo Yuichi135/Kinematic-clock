@@ -92,7 +92,16 @@ void Module::onReceive(int bytes)
         handleTarget(msg);
         break;
     }
+    case MessageType::SingleTarget:
+    {
+        SingleTargetCommand msg;
+        if (!_link.receive(msg))
+            break;
+
+        handleSingleTarget(msg);
+        break;
     };
+    }
 }
 
 void Module::handleLed(LedCommand cmd)
@@ -115,4 +124,25 @@ void Module::handleTarget(TargetCommand cmd)
     _bka30d_2.moveTimed(cmd.motor2.positionA, cmd.motor2.positionB, cmd.timeMs);
     _bka30d_3.moveTimed(cmd.motor3.positionA, cmd.motor3.positionB, cmd.timeMs);
     _bka30d_4.moveTimed(cmd.motor3.positionA, cmd.motor4.positionB, cmd.timeMs);
+}
+
+void Module::handleSingleTarget(SingleTargetCommand cmd)
+{
+    switch (cmd.motorIndex)
+    {
+    case 0:
+        _bka30d_1.moveTimed(cmd.target.positionA, cmd.target.positionB, cmd.timeMs);
+        break;
+    case 1:
+        _bka30d_2.moveTimed(cmd.target.positionA, cmd.target.positionB, cmd.timeMs);
+        break;
+    case 2:
+        _bka30d_3.moveTimed(cmd.target.positionA, cmd.target.positionB, cmd.timeMs);
+        break;
+    case 3:
+        _bka30d_4.moveTimed(cmd.target.positionA, cmd.target.positionB, cmd.timeMs);
+        break;
+    default:
+        break;
+    }
 }
