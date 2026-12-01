@@ -45,10 +45,10 @@ namespace Protocol
     struct __attribute__((packed)) LimitsCommand
     {
         static constexpr MessageType ID = MessageType::Limits;
-        float accelerationA;
-        uint16_t speedA;
-        float accelerationB;
-        uint16_t speedB;
+
+        uint8_t motorIndex;
+        float acceleration;
+        uint16_t speed;
     };
 
     struct __attribute__((packed)) TargetCommand

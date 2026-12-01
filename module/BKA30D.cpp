@@ -14,10 +14,16 @@ void BKA30D::setupMotor(AccelStepper &stepper, const MotorPins motorPins)
     resetLimits(stepper);
 }
 
+void BKA30D::setLimits(long speed, float acceleration)
+{
+    _speed = speed;
+    _acceleration = acceleration;
+}
+
 void BKA30D::resetLimits(AccelStepper &stepper)
 {
-    stepper.setMaxSpeed(defaultSpeed);
-    stepper.setAcceleration(defaultAcceleration);
+    stepper.setMaxSpeed(_speed);
+    stepper.setAcceleration(_acceleration);
 }
 
 void BKA30D::moveTo(long *positions)

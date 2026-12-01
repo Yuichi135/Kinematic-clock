@@ -101,6 +101,14 @@ void Module::onReceive(int bytes)
         handleSingleTarget(msg);
         break;
     };
+    case MessageType::Limits:
+    {
+        LimitsCommand msg;
+        if (!_link.receive(msg))
+            break;
+        handleLimits(msg);
+        break;
+    }
     }
 }
 
@@ -120,29 +128,54 @@ void Module::handleLed(LedCommand cmd)
 
 void Module::handleTarget(TargetCommand cmd)
 {
-    _bka30d_1.moveTimed(cmd.motor1.positionA, cmd.motor1.positionB, cmd.timeMs);
-    _bka30d_2.moveTimed(cmd.motor2.positionA, cmd.motor2.positionB, cmd.timeMs);
-    _bka30d_3.moveTimed(cmd.motor3.positionA, cmd.motor3.positionB, cmd.timeMs);
-    _bka30d_4.moveTimed(cmd.motor3.positionA, cmd.motor4.positionB, cmd.timeMs);
+    if (cmd.timeMs > 0)
+    {
+        _bka30d_1.moveTimed(cmd.motor1.positionA, cmd.motor1.positionB, cmd.timeMs);
+        _bka30d_2.moveTimed(cmd.motor2.positionA, cmd.motor2.positionB, cmd.timeMs);
+        _bka30d_3.moveTimed(cmd.motor3.positionA, cmd.motor3.positionB, cmd.timeMs);
+        _bka30d_4.moveTimed(cmd.motor4.positionA, cmd.motor4.positionB, cmd.timeMs);
+    }
+    else
+    {
+        _bka30d_1.moveTo(cmd.motor1.positionA, cmd.motor1.positionB);
+        _bka30d_2.moveTo(cmd.motor2.positionA, cmd.motor2.positionB);
+        _bka30d_3.moveTo(cmd.motor3.positionA, cmd.motor3.positionB);
+        _bka30d_4.moveTo(cmd.motor4.positionA, cmd.motor4.positionB);
+    }
 }
 
 void Module::handleSingleTarget(SingleTargetCommand cmd)
 {
-    switch (cmd.motorIndex)
+    BKA30D &motor = getMotorByIndex(cmd.motorIndex);
+
+    Serial.printf("Single target command: motorIndex=%d, positionA=%d, positionB=%d, timeMs=%d\n",
+                  cmd.motorIndex, cmd.target.positionA, cmd.target.positionB, cmd.timeMs);
+
+    if (cmd.timeMs > 0)
+        motor.moveTimed(cmd.target.positionA, cmd.target.positionB, cmd.timeMs);
+    else
+        motor.moveTo(cmd.target.positionA, cmd.target.positionB);
+}
+
+void Module::handleLimits(LimitsCommand cmd)
+{
+    BKA30D &motor = getMotorByIndex(cmd.motorIndex);
+    motor.setLimits(cmd.speed, cmd.acceleration);
+}
+
+BKA30D &Module::getMotorByIndex(uint8_t index)
+{
+    switch (index)
     {
     case 0:
-        _bka30d_1.moveTimed(cmd.target.positionA, cmd.target.positionB, cmd.timeMs);
-        break;
+        return _bka30d_1;
     case 1:
-        _bka30d_2.moveTimed(cmd.target.positionA, cmd.target.positionB, cmd.timeMs);
-        break;
+        return _bka30d_2;
     case 2:
-        _bka30d_3.moveTimed(cmd.target.positionA, cmd.target.positionB, cmd.timeMs);
-        break;
+        return _bka30d_3;
     case 3:
-        _bka30d_4.moveTimed(cmd.target.positionA, cmd.target.positionB, cmd.timeMs);
-        break;
+        return _bka30d_4;
     default:
-        break;
+        return _bka30d_1; // out of range
     }
 }

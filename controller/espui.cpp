@@ -12,6 +12,7 @@ struct MotorControl
     uint16_t idPos[2];
 };
 
+const uint8_t MAX_UNITS = 6;
 const uint16_t MAX_MOTORS = 24;
 MotorControl motorControls[24];
 
@@ -35,7 +36,7 @@ void unitUpdate(int unit)
     Protocol::SingleTargetCommand cmd;
     cmd.motorIndex = unit % 4;
     cmd.target = Protocol::motorPositions{posA, posB};
-    cmd.timeMs = ESPUI.getControl(timedId)->value.toInt();
+    cmd.timeMs = (ESPUI.getControl(switcherId)->value.toInt() != 0) ? ESPUI.getControl(timedId)->value.toInt() : 0;
     Serial.println("timeMs: " + String(cmd.timeMs));
     controller.sendToAll(cmd);
 }
@@ -88,7 +89,10 @@ void btnLimitsCallback(Control *sender, int event)
 
     Serial.printf("Updating limits: speed=%d, acceleration=%d, timed=%d, switcher=%d\n", speed, acceleration, timed, switcher);
 
-    controller.sendToAll(Protocol::LimitsCommand{(float)acceleration, speed, (float)acceleration, speed});
+    for (int unit = 0; unit < MAX_UNITS; unit++)
+    {
+        controller.sendToAll(Protocol::LimitsCommand{unit, (float)acceleration, speed});
+    }
 }
 
 void btnLedCallback(Control *sender, int event)

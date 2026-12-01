@@ -9,6 +9,8 @@ class BKA30D
 public:
     BKA30D(const MotorPins internalPins, const MotorPins externalPins);
 
+    void setLimits(long speed, float acceleration);
+
     void moveTo(long *positions);
     void moveTo(long position);
     void moveTo(long positionA, long positionB);
@@ -28,6 +30,9 @@ private:
 
     const float V = 4000;
     const float A = 20000;
+
+    uint _speed = defaultSpeed;
+    float _acceleration = defaultAcceleration;
 
     void setupMotor(AccelStepper &stepper, const MotorPins motorPins);
     void resetLimits(AccelStepper &stepper);

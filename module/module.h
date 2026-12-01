@@ -35,6 +35,9 @@ private:
     void handleLed(Protocol::LedCommand cmd);
     void handleTarget(Protocol::TargetCommand cmd);
     void handleSingleTarget(Protocol::SingleTargetCommand cmd);
+    void handleLimits(Protocol::LimitsCommand cmd);
+
+    BKA30D &getMotorByIndex(uint8_t index);
 };
 
 #endif // MODULE_H
