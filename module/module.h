@@ -4,6 +4,8 @@
 #include "dipswitch.h"
 #include "led.h"
 #include "BKA30D.h"
+#include "i2c.h"
+#include "protocol.h"
 
 class Module
 {
@@ -21,11 +23,17 @@ private:
     BKA30D _bka30d_3;
     BKA30D _bka30d_4;
 
-    uint _Address;
+    uint _address;
+    bool _connected;
+
+    Protocol::I2CLink _link;
+    static Module *_instance;
+    static void onReceiveStatic(int bytes);
 
     void setupI2C();
-    void onReceive();
-    void processCommand();
+    void onReceive(int bytes);
+    void handleLed(Protocol::LedCommand cmd);
+    void handleTarget(Protocol::TargetCommand cmd);
 };
 
 #endif // MODULE_H
