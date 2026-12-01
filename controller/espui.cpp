@@ -3,6 +3,164 @@
 #include <ESPUI.h>
 #include "secrets.h"
 
+// TODO: All controls for motors, IN GROUPS
+
+struct MotorControl
+{
+    uint16_t idUpdate;
+    uint16_t idPos[2];
+};
+
+const uint16_t MAX_MOTORS = 24;
+MotorControl motorControls[24];
+
+uint16_t controlAId;
+uint16_t controlBId;
+
+uint16_t speedId;
+uint16_t accelerationId;
+uint16_t timedId;
+uint16_t switcherId;
+
+uint16_t ledId;
+uint16_t pulseId;
+
+void unitUpdate(int unit)
+{
+    uint16_t posA = ESPUI.getControl(motorControls[unit].idPos[0])->value.toInt();
+    uint16_t posB = ESPUI.getControl(motorControls[unit].idPos[1])->value.toInt();
+    Serial.printf("Unit %d: %d, %d\n", unit + 1, posA, posB);
+}
+
+void generalCallback(Control *sender, int type) {}
+
+void btnUnitCallback(Control *sender, int event)
+{
+    if (event != B_UP)
+        return;
+
+    Serial.printf("Button %d pressed\n", sender->id);
+    for (int unit = 0; unit < MAX_MOTORS; unit++)
+    {
+        if (sender->id == motorControls[unit].idUpdate)
+        {
+            unitUpdate(unit);
+            break;
+        }
+    }
+}
+
+void btnControlCallback(Control *sender, int event)
+{
+    if (event != B_UP)
+        return;
+
+    int16_t posA = ESPUI.getControl(controlAId)->value.toInt();
+    int16_t posB = ESPUI.getControl(controlBId)->value.toInt();
+
+    Serial.printf("Button %d pressed\n", sender->id);
+    for (int unit = 0; unit < MAX_MOTORS; unit++)
+    {
+        ESPUI.updateNumber(motorControls[unit].idPos[0], posA);
+        ESPUI.updateNumber(motorControls[unit].idPos[1], posB);
+    }
+
+    for (int unit = 0; unit < MAX_MOTORS; unit++)
+    {
+        unitUpdate(unit);
+    }
+}
+
+void btnLimitsCallback(Control *sender, int event)
+{
+    uint16_t speed = ESPUI.getControl(speedId)->value.toInt();
+    uint16_t acceleration = ESPUI.getControl(accelerationId)->value.toInt();
+    uint16_t timed = ESPUI.getControl(timedId)->value.toInt();
+    bool switcher = ESPUI.getControl(switcherId)->value.toInt();
+
+    Serial.printf("Updating limits: speed=%d, acceleration=%d, timed=%d, switcher=%d\n", speed, acceleration, timed, switcher);
+}
+
+void btnLedCallback(Control *sender, int event)
+{
+    uint16_t led = ESPUI.getControl(ledId)->value.toInt();
+    uint16_t pulse = ESPUI.getControl(pulseId)->value.toInt();
+
+    Serial.printf("Updating LED: led=%d, pulse=%d\n", led, pulse);
+}
+
+void createMotorGroup(const char *name, uint16_t moduleIndex)
+{
+    uint16_t panel = ESPUI.addControl(ControlType::Label, name, "Unit 1", ControlColor::Turquoise, Control::noParent);
+    uint16_t offset = moduleIndex * 4;
+
+    for (int unit = 0; unit < 4; unit++)
+    {
+        if (unit > 0)
+            ESPUI.addControl(ControlType::Label, "", "Unit " + String(unit + 1), ControlColor::None, panel);
+
+        for (int n = 0; n < 2; n++)
+        {
+            int i = unit * 2 + n;
+            motorControls[unit + offset].idPos[n] = ESPUI.addControl(ControlType::Number, "", "0", ControlColor::None, panel, generalCallback);
+            ESPUI.addControl(ControlType::Min, "", "-1080", ControlColor::None, motorControls[unit + offset].idPos[n]);
+            ESPUI.addControl(ControlType::Max, "", "1080", ControlColor::None, motorControls[unit + offset].idPos[n]);
+        }
+
+        motorControls[unit + offset].idUpdate = ESPUI.addControl(ControlType::Button, "", "Update", ControlColor::None, panel, btnUnitCallback);
+    }
+}
+
+void createControlGroup()
+{
+    uint16_t panel = ESPUI.addControl(ControlType::Label, "All units", "control", ControlColor::Peterriver, Control::noParent);
+
+    controlAId = ESPUI.addControl(ControlType::Number, "", "0", ControlColor::None, panel, generalCallback);
+    ESPUI.addControl(ControlType::Min, "", "-1080", ControlColor::None, controlAId);
+    ESPUI.addControl(ControlType::Max, "", "1080", ControlColor::None, controlAId);
+
+    controlBId = ESPUI.addControl(ControlType::Number, "", "0", ControlColor::None, panel, generalCallback);
+    ESPUI.addControl(ControlType::Min, "", "-1080", ControlColor::None, controlBId);
+    ESPUI.addControl(ControlType::Max, "", "1080", ControlColor::None, controlBId);
+
+    ESPUI.addControl(ControlType::Button, "", "Update all", ControlColor::None, panel, btnControlCallback);
+}
+
+void createLimitsGroup()
+{
+    uint16_t panel = ESPUI.addControl(ControlType::Label, "Limits", "Speed", ControlColor::Alizarin, Control::noParent);
+
+    speedId = ESPUI.addControl(ControlType::Number, "", "2500", ControlColor::None, panel, generalCallback);
+    ESPUI.addControl(ControlType::Min, "", "0", ControlColor::None, speedId);
+    ESPUI.addControl(ControlType::Max, "", "10000", ControlColor::None, speedId);
+
+    ESPUI.addControl(ControlType::Label, "", "Acceleration", ControlColor::None, panel);
+    accelerationId = ESPUI.addControl(ControlType::Number, "", "1000", ControlColor::None, panel, generalCallback);
+    ESPUI.addControl(ControlType::Min, "", "0", ControlColor::None, accelerationId);
+    ESPUI.addControl(ControlType::Max, "", "100000", ControlColor::None, accelerationId);
+
+    ESPUI.addControl(ControlType::Label, "", "Timed", ControlColor::None, panel);
+    timedId = ESPUI.addControl(ControlType::Number, "", "5000", ControlColor::None, panel, generalCallback);
+    ESPUI.addControl(ControlType::Min, "", "0", ControlColor::None, timedId);
+    ESPUI.addControl(ControlType::Max, "", "60000", ControlColor::None, timedId);
+
+    switcherId = ESPUI.addControl(ControlType::Switcher, "", "0", ControlColor::None, panel, generalCallback);
+    ESPUI.addControl(ControlType::Button, "", "Update", ControlColor::None, panel, btnLimitsCallback);
+}
+
+void createLedGroup()
+{
+    uint16_t panel = ESPUI.addControl(ControlType::Label, "LED", "", ControlColor::Emerald, Control::noParent);
+
+    ledId = ESPUI.addControl(ControlType::Switcher, "", "0", ControlColor::None, panel, generalCallback);
+
+    ESPUI.addControl(ControlType::Label, "", "Pulse", ControlColor::None, panel);
+    pulseId = ESPUI.addControl(ControlType::Number, "", "0", ControlColor::None, panel, generalCallback);
+    ESPUI.addControl(ControlType::Min, "", "0", ControlColor::None, pulseId);
+    ESPUI.addControl(ControlType::Max, "", "1000", ControlColor::None, pulseId);
+    ESPUI.addControl(ControlType::Button, "", "Start pulse", ControlColor::None, panel, btnLedCallback);
+}
+
 void setup()
 {
     Serial.begin(115200);
@@ -22,6 +180,19 @@ void setup()
     Serial.println(WiFi.getMode() == WIFI_AP ? "Station" : "Client");
     Serial.print("IP address: ");
     Serial.println(WiFi.getMode() == WIFI_AP ? WiFi.softAPIP() : WiFi.localIP());
+
+    // Final product has 6 modules. (can be up to 32)
+    createMotorGroup("Module 1", 0);
+    createMotorGroup("Module 2", 1);
+    createMotorGroup("Module 3", 2);
+    createMotorGroup("Module 4", 3);
+    createMotorGroup("Module 5", 4);
+    createMotorGroup("Module 6", 5);
+
+    createControlGroup();
+
+    createLimitsGroup();
+    createLedGroup();
 
     ESPUI.begin("Debug Panel");
 }
