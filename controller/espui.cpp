@@ -2,8 +2,9 @@
 #include <WiFi.h>
 #include <ESPUI.h>
 #include "secrets.h"
+#include "controller.h"
 
-// TODO: All controls for motors, IN GROUPS
+Controller controller;
 
 struct MotorControl
 {
@@ -11,6 +12,7 @@ struct MotorControl
     uint16_t idPos[2];
 };
 
+const uint8_t MAX_UNITS = 6;
 const uint16_t MAX_MOTORS = 24;
 MotorControl motorControls[24];
 
@@ -27,9 +29,16 @@ uint16_t pulseId;
 
 void unitUpdate(int unit)
 {
-    uint16_t posA = ESPUI.getControl(motorControls[unit].idPos[0])->value.toInt();
-    uint16_t posB = ESPUI.getControl(motorControls[unit].idPos[1])->value.toInt();
+    int16_t posA = ESPUI.getControl(motorControls[unit].idPos[0])->value.toInt();
+    int16_t posB = ESPUI.getControl(motorControls[unit].idPos[1])->value.toInt();
     Serial.printf("Unit %d: %d, %d\n", unit + 1, posA, posB);
+
+    Protocol::SingleTargetCommand cmd;
+    cmd.motorIndex = unit % 4;
+    cmd.target = Protocol::motorPositions{posA, posB};
+    cmd.timeMs = (ESPUI.getControl(switcherId)->value.toInt() != 0) ? ESPUI.getControl(timedId)->value.toInt() : 0;
+    Serial.println("timeMs: " + String(cmd.timeMs));
+    controller.sendToAll(cmd);
 }
 
 void generalCallback(Control *sender, int type) {}
@@ -79,6 +88,11 @@ void btnLimitsCallback(Control *sender, int event)
     bool switcher = ESPUI.getControl(switcherId)->value.toInt();
 
     Serial.printf("Updating limits: speed=%d, acceleration=%d, timed=%d, switcher=%d\n", speed, acceleration, timed, switcher);
+
+    for (int unit = 0; unit < MAX_UNITS; unit++)
+    {
+        controller.sendToAll(Protocol::LimitsCommand{unit, (float)acceleration, speed});
+    }
 }
 
 void btnLedCallback(Control *sender, int event)
@@ -87,6 +101,8 @@ void btnLedCallback(Control *sender, int event)
     uint16_t pulse = ESPUI.getControl(pulseId)->value.toInt();
 
     Serial.printf("Updating LED: led=%d, pulse=%d\n", led, pulse);
+
+    controller.sendToAll(Protocol::LedCommand{(pulse > 0) ? 1 : led, pulse});
 }
 
 void createMotorGroup(const char *name, uint16_t moduleIndex)
@@ -161,9 +177,22 @@ void createLedGroup()
     ESPUI.addControl(ControlType::Button, "", "Start pulse", ControlColor::None, panel, btnLedCallback);
 }
 
+void createSetupGroup()
+{
+    uint16_t panel = ESPUI.addControl(ControlType::Label, "Setup", "", ControlColor::Wetasphalt, Control::noParent);
+
+    ESPUI.addControl(ControlType::Button, "", "Scan I2C", ControlColor::None, panel, [](Control *sender, int event)
+                     {
+        if (event != B_UP)
+            return;
+
+        controller.scanI2C(); });
+}
+
 void setup()
 {
     Serial.begin(115200);
+    controller.init();
 
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
@@ -193,10 +222,12 @@ void setup()
 
     createLimitsGroup();
     createLedGroup();
+    createSetupGroup();
 
     ESPUI.begin("Debug Panel");
 }
 
 void loop()
 {
+    controller.update();
 }
