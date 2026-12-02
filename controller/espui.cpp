@@ -27,6 +27,8 @@ uint16_t switcherId;
 uint16_t ledId;
 uint16_t pulseId;
 
+uint16_t displayId;
+
 void unitUpdate(int unit)
 {
     int16_t posA = ESPUI.getControl(motorControls[unit].idPos[0])->value.toInt();
@@ -103,6 +105,17 @@ void btnLedCallback(Control *sender, int event)
     Serial.printf("Updating LED: led=%d, pulse=%d\n", led, pulse);
 
     controller.sendToAll(Protocol::LedCommand{(pulse > 0) ? 1 : led, pulse});
+}
+
+void btnDisplayCallback(Control *sender, int event)
+{
+    if (event != B_UP)
+        return;
+
+    int16_t displayValue = ESPUI.getControl(displayId)->value.toInt();
+    Serial.printf("Updating display to %d\n", displayValue);
+    controller.showDigit(displayValue, 0, (ESPUI.getControl(switcherId)->value.toInt() != 0) ? ESPUI.getControl(timedId)->value.toInt() : 0);
+    controller.showDigit(displayValue, 1, (ESPUI.getControl(switcherId)->value.toInt() != 0) ? ESPUI.getControl(timedId)->value.toInt() : 0);
 }
 
 void createMotorGroup(const char *name, uint16_t moduleIndex)
@@ -189,6 +202,17 @@ void createSetupGroup()
         controller.scanI2C(); });
 }
 
+void createDisplayGroup()
+{
+    uint16_t panel = ESPUI.addControl(ControlType::Label, "Display", "", ControlColor::Wetasphalt, Control::noParent);
+
+    displayId = ESPUI.addControl(ControlType::Number, "", "0", ControlColor::None, panel, generalCallback);
+    ESPUI.addControl(ControlType::Min, "", "0", ControlColor::None, panel);
+    ESPUI.addControl(ControlType::Max, "", "99", ControlColor::None, panel);
+
+    ESPUI.addControl(ControlType::Button, "", "Update display", ControlColor::None, panel, btnDisplayCallback);
+}
+
 void setup()
 {
     Serial.begin(115200);
@@ -223,6 +247,7 @@ void setup()
     createLimitsGroup();
     createLedGroup();
     createSetupGroup();
+    createDisplayGroup();
 
     ESPUI.begin("Debug Panel");
 }

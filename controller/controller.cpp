@@ -2,6 +2,7 @@
 #include "Wire.h"
 #include "Arduino.h"
 #include "i2c.h"
+#include "digit.h"
 
 Controller::Controller() : _i2cLink(Wire), _deviceCount(0)
 {
@@ -28,17 +29,19 @@ void Controller::scanI2C()
         _addresses[i] = 0;
     }
 
-    for (uint8_t addr = 0x08; addr < 0x78; addr++)
+    for (uint8_t addr = 0x10; addr <= 0x78; addr++)
     {
         Wire.beginTransmission(addr);
         uint8_t err = Wire.endTransmission();
         if (err == 0)
         {
-            if (_deviceCount > _maxDevices)
+            Serial.printf("Found 0x%02X", addr);
+            // I only have 6 modules as of now, addresses SHOULD be 0x10-0x16 (0-6 on dip)
+            if (_deviceCount >= _maxDevices)
                 continue;
 
             _addresses[_deviceCount++] = addr;
-            Serial.printf("Found 0x%02X\n", addr);
+            Serial.printf(" (added to list, total %d)\n", _deviceCount);
         }
         else if (err != 2)
             Serial.printf("Error %u at 0x%02X\n", err, addr);
@@ -59,3 +62,36 @@ void Controller::sendToAll(const T &msg)
 template void Controller::sendToAll<Protocol::LimitsCommand>(const Protocol::LimitsCommand &);
 template void Controller::sendToAll<Protocol::LedCommand>(const Protocol::LedCommand &);
 template void Controller::sendToAll<Protocol::SingleTargetCommand>(const Protocol::SingleTargetCommand &);
+
+// position 0 = left half, position 1 = right half
+void Controller::showDigit(uint8_t digit, uint8_t position, uint8_t timeMs)
+{
+    uint8_t firstDigit = digit / 10;
+    uint8_t lastDigit = digit % 10;
+
+    // THIS ASSUMES ADDRESSES ARE IN ORDER
+    // 0x10 - 0x13 (front view)
+    // 0x11 - 0x14
+    // 0x12 - 0x15
+    for (uint8_t i = 0; i < 6; i++)
+    {
+        uint8_t moduleAddress = (position == 0) ? _addresses[i / 2] : _addresses[i / 2 + 3];
+
+        Protocol::SingleTargetCommand cmd;
+        cmd.motorIndex = i % 2;
+        cmd.target.positionA = digits[firstDigit][i][0];
+        cmd.target.positionB = digits[firstDigit][i][1];
+        cmd.timeMs = timeMs;
+
+        Serial.printf("Sending digit %d to motor %d on address 0x%02X: A=%d, B=%d\n", firstDigit, i, moduleAddress, cmd.target.positionA, cmd.target.positionB);
+        _i2cLink.send(moduleAddress, cmd);
+
+        cmd.motorIndex = i % 2 + 2;
+        cmd.target.positionA = digits[lastDigit][i][0];
+        cmd.target.positionB = digits[lastDigit][i][1];
+        cmd.timeMs = timeMs;
+
+        Serial.printf("Sending digit %d to motor %d on address 0x%02X: A=%d, B=%d\n", lastDigit, i, moduleAddress, cmd.target.positionA, cmd.target.positionB);
+        _i2cLink.send(moduleAddress, cmd);
+    }
+}

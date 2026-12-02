@@ -16,8 +16,10 @@ public:
     void sendToAll(const T &msg);
     void scanI2C();
 
+    void showDigit(uint8_t digit, uint8_t position, uint8_t timeMs = 0);
+
 private:
-    static constexpr uint8_t _maxDevices = 32;
+    static constexpr uint8_t _maxDevices = 6;
     static constexpr uint8_t _sdaPin = 21;
     static constexpr uint8_t _sclPin = 22;
 
