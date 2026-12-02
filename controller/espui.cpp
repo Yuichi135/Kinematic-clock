@@ -1,8 +1,11 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include <time.h>
 #include <ESPUI.h>
 #include "secrets.h"
 #include "controller.h"
+
+const char *TZ_NL = "CET-1CEST,M3.5.0,M10.5.0/3"; // Default, timezone NL
 
 Controller controller;
 
@@ -118,6 +121,27 @@ void btnDisplayCallback(Control *sender, int event)
     controller.showDigit(displayValue, 1, (ESPUI.getControl(switcherId)->value.toInt() != 0) ? ESPUI.getControl(timedId)->value.toInt() : 0);
 }
 
+void selectCallback(Control *sender, int event)
+{
+    Serial.printf("Select %d changed to %s\n", sender->id, sender->value.c_str());
+
+    switch (sender->value.c_str()[0])
+    {
+    case 'M':
+        controller.setMode(Controller::MANUAL);
+        break;
+    case 'D':
+        controller.setMode(Controller::DIGITAL_CLOCK);
+        break;
+    case 'A':
+        controller.setMode(Controller::ANALOG_CLOCK);
+        break;
+    default:
+        Serial.println("Unknown mode selected");
+        break;
+    }
+}
+
 void createMotorGroup(const char *name, uint16_t moduleIndex)
 {
     uint16_t panel = ESPUI.addControl(ControlType::Label, name, "Unit 1", ControlColor::Turquoise, Control::noParent);
@@ -213,6 +237,16 @@ void createDisplayGroup()
     ESPUI.addControl(ControlType::Button, "", "Update display", ControlColor::None, panel, btnDisplayCallback);
 }
 
+void createModeGroup()
+{
+    uint16_t panel = ESPUI.addControl(ControlType::Label, "Mode", "", ControlColor::Wetasphalt, Control::noParent);
+
+    uint16_t select = ESPUI.addControl(ControlType::Select, "Select Title", "Initial Value", ControlColor::Alizarin, panel, selectCallback);
+    ESPUI.addControl(ControlType::Option, "Manual", "M", ControlColor::Alizarin, select);
+    ESPUI.addControl(ControlType::Option, "Clock - Digital", "D", ControlColor::Alizarin, select);
+    ESPUI.addControl(ControlType::Option, "Clock - Analog", "A", ControlColor::Alizarin, select);
+}
+
 void setup()
 {
     Serial.begin(115200);
@@ -234,6 +268,8 @@ void setup()
     Serial.print("IP address: ");
     Serial.println(WiFi.getMode() == WIFI_AP ? WiFi.softAPIP() : WiFi.localIP());
 
+    configTzTime(TZ_NL, "pool.ntp.org", "time.google.com");
+
     // Final product has 6 modules. (can be up to 32)
     createMotorGroup("Module 1", 0);
     createMotorGroup("Module 2", 1);
@@ -248,6 +284,7 @@ void setup()
     createLedGroup();
     createSetupGroup();
     createDisplayGroup();
+    createModeGroup();
 
     ESPUI.begin("Debug Panel");
 }

@@ -4,7 +4,7 @@
 #include "i2c.h"
 #include "digit.h"
 
-Controller::Controller() : _i2cLink(Wire), _deviceCount(0)
+Controller::Controller() : _i2cLink(Wire), _deviceCount(0), _mode(MANUAL), _lastDisplayTime({0, 0, 0, 0, 0, 0, 0, 0, 0})
 {
     Serial.println("Controller created");
 }
@@ -18,6 +18,44 @@ void Controller::init()
 
 void Controller::update()
 {
+    if (_mode == MANUAL)
+        return;
+
+    tm now;
+    if (!getLocalTime(&now, 100))
+    {
+        Serial.println("Failed to obtain time");
+        return;
+    }
+
+    int hour = now.tm_hour;
+    int minute = now.tm_min;
+    int second = now.tm_sec;
+
+    switch (_mode)
+    {
+    case DIGITAL_CLOCK:
+
+        if (now.tm_hour == _lastDisplayTime.tm_hour && now.tm_min == _lastDisplayTime.tm_min)
+            return;
+
+        Serial.println("Updating display for digital clock mode");
+
+        showDigit(hour, 0);
+        showDigit(minute, 1);
+        break;
+    case ANALOG_CLOCK:
+
+        if (now.tm_hour == _lastDisplayTime.tm_hour && now.tm_min == _lastDisplayTime.tm_min && now.tm_sec == _lastDisplayTime.tm_sec)
+            return;
+        int hourPos = (hour % 12) * 30 + (minute / 2);
+        int minutePos = minute * 6 + (second / 10);
+
+        Protocol::motorPositions motorPos{hourPos, minutePos};
+        sendToAll(Protocol::TargetCommand{motorPos, motorPos, motorPos, motorPos, 0});
+    }
+
+    _lastDisplayTime = now;
 }
 
 void Controller::scanI2C()
@@ -62,6 +100,7 @@ void Controller::sendToAll(const T &msg)
 template void Controller::sendToAll<Protocol::LimitsCommand>(const Protocol::LimitsCommand &);
 template void Controller::sendToAll<Protocol::LedCommand>(const Protocol::LedCommand &);
 template void Controller::sendToAll<Protocol::SingleTargetCommand>(const Protocol::SingleTargetCommand &);
+template void Controller::sendToAll<Protocol::TargetCommand>(const Protocol::TargetCommand &);
 
 // position 0 = left half, position 1 = right half
 void Controller::showDigit(uint8_t digit, uint8_t position, uint8_t timeMs)
@@ -93,5 +132,16 @@ void Controller::showDigit(uint8_t digit, uint8_t position, uint8_t timeMs)
 
         Serial.printf("Sending digit %d to motor %d on address 0x%02X: A=%d, B=%d\n", lastDigit, i, moduleAddress, cmd.target.positionA, cmd.target.positionB);
         _i2cLink.send(moduleAddress, cmd);
+    }
+}
+
+void Controller::setMode(DisplayMode mode)
+{
+    _mode = mode;
+
+    if (mode == DIGITAL_CLOCK || mode == ANALOG_CLOCK)
+    {
+        // Force fresh display update
+        _lastDisplayTime = {0, 0, 0, 0, 0, 0, 0, 0, 0};
     }
 }

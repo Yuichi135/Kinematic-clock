@@ -2,12 +2,20 @@
 #define CONTROLLER_H
 
 #include "i2c.h"
+#include "time.h"
 
 using namespace Protocol;
 
 class Controller
 {
 public:
+    enum DisplayMode
+    {
+        DIGITAL_CLOCK,
+        ANALOG_CLOCK,
+        MANUAL
+    };
+
     Controller();
     void init();
     void update();
@@ -17,6 +25,7 @@ public:
     void scanI2C();
 
     void showDigit(uint8_t digit, uint8_t position, uint8_t timeMs = 0);
+    void setMode(DisplayMode mode);
 
 private:
     static constexpr uint8_t _maxDevices = 6;
@@ -26,6 +35,9 @@ private:
     I2CLink _i2cLink;
     uint8_t _deviceCount;
     uint8_t _addresses[_maxDevices];
+
+    DisplayMode _mode;
+    tm _lastDisplayTime;
 };
 
 #endif // CONTROLLER_H
