@@ -51,7 +51,7 @@ void Controller::update()
         int hourPos = (hour % 12) * 30 + (minute / 2);
         int minutePos = minute * 6 + (second / 10);
 
-        Protocol::motorPositions motorPos{hourPos, minutePos};
+        Protocol::motorPositions motorPos{minutePos, hourPos};
         sendToAll(Protocol::TargetCommand{motorPos, motorPos, motorPos, motorPos, 0});
     }
 
