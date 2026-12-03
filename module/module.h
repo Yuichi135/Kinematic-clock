@@ -18,10 +18,11 @@ private:
     Dipswitch _dip;
     Led _led;
 
-    BKA30D _bka30d_1;
-    BKA30D _bka30d_2;
-    BKA30D _bka30d_3;
-    BKA30D _bka30d_4;
+    static constexpr size_t MOTOR_COUNT = 4;
+    BKA30D _motors[MOTOR_COUNT];
+
+    Protocol::TransitionTime _transitionMode;
+    uint16_t _transitionTime;
 
     uint _address;
     bool _connected;
@@ -36,8 +37,6 @@ private:
     void handleTarget(Protocol::TargetCommand cmd);
     void handleSingleTarget(Protocol::SingleTargetCommand cmd);
     void handleLimits(Protocol::LimitsCommand cmd);
-
-    BKA30D &getMotorByIndex(uint8_t index);
 };
 
 #endif // MODULE_H

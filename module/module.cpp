@@ -8,10 +8,11 @@ Module *Module::_instance = nullptr;
 Module::Module()
     : _dip(Pins::SWITCH_PINS, sizeof(Pins::SWITCH_PINS)),
       _led(Pins::LED_PIN),
-      _bka30d_1(Pins::BKA30D_G_PINS, Pins::BKA30D_H_PINS),
-      _bka30d_2(Pins::BKA30D_E_PINS, Pins::BKA30D_F_PINS),
-      _bka30d_3(Pins::BKA30D_C_PINS, Pins::BKA30D_D_PINS),
-      _bka30d_4(Pins::BKA30D_A_PINS, Pins::BKA30D_B_PINS),
+      _motors{
+          BKA30D(Pins::BKA30D_G_PINS, Pins::BKA30D_H_PINS),
+          BKA30D(Pins::BKA30D_E_PINS, Pins::BKA30D_F_PINS),
+          BKA30D(Pins::BKA30D_C_PINS, Pins::BKA30D_D_PINS),
+          BKA30D(Pins::BKA30D_A_PINS, Pins::BKA30D_B_PINS)},
       _connected(false),
       _link(Wire1)
 {
@@ -35,10 +36,10 @@ void Module::init()
 
 void Module::update()
 {
-    _bka30d_1.run();
-    _bka30d_2.run();
-    _bka30d_3.run();
-    _bka30d_4.run();
+    for (BKA30D &motor : _motors)
+    {
+        motor.run();
+    }
 }
 
 void Module::setupI2C()
@@ -128,54 +129,40 @@ void Module::handleLed(LedCommand cmd)
 
 void Module::handleTarget(TargetCommand cmd)
 {
-    if (cmd.timeMs > 0)
+    if (_transitionMode == Protocol::TransitionTime::TIMED)
     {
-        _bka30d_1.moveTimed(cmd.motor1.positionA, cmd.motor1.positionB, cmd.timeMs);
-        _bka30d_2.moveTimed(cmd.motor2.positionA, cmd.motor2.positionB, cmd.timeMs);
-        _bka30d_3.moveTimed(cmd.motor3.positionA, cmd.motor3.positionB, cmd.timeMs);
-        _bka30d_4.moveTimed(cmd.motor4.positionA, cmd.motor4.positionB, cmd.timeMs);
+        for (int i = 0; i < MOTOR_COUNT; i++)
+        {
+            _motors[i].moveTimed(cmd.positions[i].positionA, cmd.positions[i].positionB, _transitionTime);
+        }
     }
     else
     {
-        _bka30d_1.moveTo(cmd.motor1.positionA, cmd.motor1.positionB);
-        _bka30d_2.moveTo(cmd.motor2.positionA, cmd.motor2.positionB);
-        _bka30d_3.moveTo(cmd.motor3.positionA, cmd.motor3.positionB);
-        _bka30d_4.moveTo(cmd.motor4.positionA, cmd.motor4.positionB);
+        for (int i = 0; i < MOTOR_COUNT; i++)
+        {
+            _motors[i].moveTo(cmd.positions[i].positionA, cmd.positions[i].positionB);
+        }
     }
 }
 
 void Module::handleSingleTarget(SingleTargetCommand cmd)
 {
-    BKA30D &motor = getMotorByIndex(cmd.motorIndex);
+    Serial.printf("Single target command: motorIndex=%d, positionA=%d, positionB=%d\n",
+                  cmd.motorIndex, cmd.target.positionA, cmd.target.positionB);
 
-    Serial.printf("Single target command: motorIndex=%d, positionA=%d, positionB=%d, timeMs=%d\n",
-                  cmd.motorIndex, cmd.target.positionA, cmd.target.positionB, cmd.timeMs);
-
-    if (cmd.timeMs > 0)
-        motor.moveTimed(cmd.target.positionA, cmd.target.positionB, cmd.timeMs);
+    if (_transitionMode == Protocol::TransitionTime::TIMED)
+        _motors[cmd.motorIndex].moveTimed(cmd.target.positionA, cmd.target.positionB, _transitionTime);
     else
-        motor.moveTo(cmd.target.positionA, cmd.target.positionB);
+        _motors[cmd.motorIndex].moveTo(cmd.target.positionA, cmd.target.positionB);
 }
 
 void Module::handleLimits(LimitsCommand cmd)
 {
-    BKA30D &motor = getMotorByIndex(cmd.motorIndex);
-    motor.setLimits(cmd.speed, cmd.acceleration);
-}
+    _transitionMode = cmd.transition;
+    _transitionTime = cmd.timeMs;
 
-BKA30D &Module::getMotorByIndex(uint8_t index)
-{
-    switch (index)
+    for (BKA30D &motor : _motors)
     {
-    case 0:
-        return _bka30d_1;
-    case 1:
-        return _bka30d_2;
-    case 2:
-        return _bka30d_3;
-    case 3:
-        return _bka30d_4;
-    default:
-        return _bka30d_1; // out of range
+        motor.setLimits(cmd.speed, cmd.acceleration);
     }
 }

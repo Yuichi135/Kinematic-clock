@@ -15,16 +15,14 @@ namespace Protocol
         Led,
     };
 
-    enum class TransitionMode : uint8_t
+    enum class TransitionTime : uint8_t
     {
         FIXED,
         ASAP,
         TIMED,
-        CC,
-        CW,
     };
 
-    struct motorPositions
+    struct MotorPositions
     {
         int16_t positionA;
         int16_t positionB;
@@ -39,27 +37,24 @@ namespace Protocol
     struct __attribute__((packed)) ModeCommand
     {
         static constexpr MessageType ID = MessageType::Mode;
-        TransitionMode transition;
+        TransitionTime transition;
     };
 
     struct __attribute__((packed)) LimitsCommand
     {
         static constexpr MessageType ID = MessageType::Limits;
 
-        uint8_t motorIndex;
+        TransitionTime transition;
         float acceleration;
         uint16_t speed;
+        uint16_t timeMs;
     };
 
     struct __attribute__((packed)) TargetCommand
     {
         static constexpr MessageType ID = MessageType::Targets;
 
-        motorPositions motor1;
-        motorPositions motor2;
-        motorPositions motor3;
-        motorPositions motor4;
-        int32_t timeMs;
+        MotorPositions positions[4];
     };
 
     struct __attribute__((packed)) SingleTargetCommand
@@ -67,8 +62,7 @@ namespace Protocol
         static constexpr MessageType ID = MessageType::SingleTarget;
 
         uint8_t motorIndex;
-        motorPositions target;
-        int32_t timeMs;
+        MotorPositions target;
     };
 
     struct __attribute__((packed)) LedCommand

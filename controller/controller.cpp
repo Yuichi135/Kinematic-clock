@@ -51,8 +51,8 @@ void Controller::update()
         int hourPos = (hour % 12) * 30 + (minute / 2);
         int minutePos = minute * 6 + (second / 10);
 
-        Protocol::motorPositions motorPos{minutePos, hourPos};
-        sendToAll(Protocol::TargetCommand{motorPos, motorPos, motorPos, motorPos, 0});
+        Protocol::MotorPositions motorPos{minutePos, hourPos};
+        sendToAll(Protocol::TargetCommand{motorPos, motorPos, motorPos, motorPos});
     }
 
     _lastDisplayTime = now;
@@ -103,7 +103,7 @@ template void Controller::sendToAll<Protocol::SingleTargetCommand>(const Protoco
 template void Controller::sendToAll<Protocol::TargetCommand>(const Protocol::TargetCommand &);
 
 // position 0 = left half, position 1 = right half
-void Controller::showDigit(uint8_t digit, uint8_t position, uint8_t timeMs)
+void Controller::showDigit(uint8_t digit, uint8_t position)
 {
     uint8_t firstDigit = digit / 10;
     uint8_t lastDigit = digit % 10;
@@ -120,7 +120,6 @@ void Controller::showDigit(uint8_t digit, uint8_t position, uint8_t timeMs)
         cmd.motorIndex = i % 2;
         cmd.target.positionA = digits[firstDigit][i][0];
         cmd.target.positionB = digits[firstDigit][i][1];
-        cmd.timeMs = timeMs;
 
         Serial.printf("Sending digit %d to motor %d on address 0x%02X: A=%d, B=%d\n", firstDigit, i, moduleAddress, cmd.target.positionA, cmd.target.positionB);
         _i2cLink.send(moduleAddress, cmd);
@@ -128,7 +127,6 @@ void Controller::showDigit(uint8_t digit, uint8_t position, uint8_t timeMs)
         cmd.motorIndex = i % 2 + 2;
         cmd.target.positionA = digits[lastDigit][i][0];
         cmd.target.positionB = digits[lastDigit][i][1];
-        cmd.timeMs = timeMs;
 
         Serial.printf("Sending digit %d to motor %d on address 0x%02X: A=%d, B=%d\n", lastDigit, i, moduleAddress, cmd.target.positionA, cmd.target.positionB);
         _i2cLink.send(moduleAddress, cmd);

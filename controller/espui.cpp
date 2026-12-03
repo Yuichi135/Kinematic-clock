@@ -25,6 +25,7 @@ uint16_t controlBId;
 uint16_t speedId;
 uint16_t accelerationId;
 uint16_t timedId;
+uint16_t modeId;
 uint16_t switcherId;
 
 uint16_t ledId;
@@ -40,9 +41,7 @@ void unitUpdate(int unit)
 
     Protocol::SingleTargetCommand cmd;
     cmd.motorIndex = unit % 4;
-    cmd.target = Protocol::motorPositions{posA, posB};
-    cmd.timeMs = (ESPUI.getControl(switcherId)->value.toInt() != 0) ? ESPUI.getControl(timedId)->value.toInt() : 0;
-    Serial.println("timeMs: " + String(cmd.timeMs));
+    cmd.target = Protocol::MotorPositions{posA, posB};
     controller.sendToAll(cmd);
 }
 
@@ -89,14 +88,15 @@ void btnLimitsCallback(Control *sender, int event)
 {
     uint16_t speed = ESPUI.getControl(speedId)->value.toInt();
     uint16_t acceleration = ESPUI.getControl(accelerationId)->value.toInt();
-    uint16_t timed = ESPUI.getControl(timedId)->value.toInt();
-    bool switcher = ESPUI.getControl(switcherId)->value.toInt();
+    uint16_t timeMs = ESPUI.getControl(timedId)->value.toInt();
+    uint16_t mode = ESPUI.getControl(modeId)->value.toInt();
+    // bool switcher = ESPUI.getControl(switcherId)->value.toInt();
 
-    Serial.printf("Updating limits: speed=%d, acceleration=%d, timed=%d, switcher=%d\n", speed, acceleration, timed, switcher);
+    Serial.printf("Updating limits: speed=%d, acceleration=%d, timeMs=%d, mode=%d\n", speed, acceleration, timeMs, mode);
 
     for (int unit = 0; unit < MAX_UNITS; unit++)
     {
-        controller.sendToAll(Protocol::LimitsCommand{unit, (float)acceleration, speed});
+        controller.sendToAll(Protocol::LimitsCommand{static_cast<TransitionTime>(mode), (float)acceleration, speed, timeMs});
     }
 }
 
@@ -117,8 +117,8 @@ void btnDisplayCallback(Control *sender, int event)
 
     int16_t displayValue = ESPUI.getControl(displayId)->value.toInt();
     Serial.printf("Updating display to %d\n", displayValue);
-    controller.showDigit(displayValue, 0, (ESPUI.getControl(switcherId)->value.toInt() != 0) ? ESPUI.getControl(timedId)->value.toInt() : 0);
-    controller.showDigit(displayValue, 1, (ESPUI.getControl(switcherId)->value.toInt() != 0) ? ESPUI.getControl(timedId)->value.toInt() : 0);
+    controller.showDigit(displayValue, 0);
+    controller.showDigit(displayValue, 1);
 }
 
 void selectCallback(Control *sender, int event)
@@ -197,7 +197,12 @@ void createLimitsGroup()
     ESPUI.addControl(ControlType::Min, "", "0", ControlColor::None, timedId);
     ESPUI.addControl(ControlType::Max, "", "60000", ControlColor::None, timedId);
 
-    switcherId = ESPUI.addControl(ControlType::Switcher, "", "0", ControlColor::None, panel, generalCallback);
+    // dropdown
+    modeId = ESPUI.addControl(ControlType::Select, "Select mode", "1", ControlColor::None, panel, generalCallback);
+    // MUST MATCH TRANSITIONMODE ENUM
+    ESPUI.addControl(ControlType::Option, "FIXED", "0", ControlColor::None, modeId);
+    ESPUI.addControl(ControlType::Option, "ASAP", "1", ControlColor::None, modeId);
+    ESPUI.addControl(ControlType::Option, "TIMED", "2", ControlColor::None, modeId);
     ESPUI.addControl(ControlType::Button, "", "Update", ControlColor::None, panel, btnLimitsCallback);
 }
 

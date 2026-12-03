@@ -24,7 +24,7 @@ public:
     void sendToAll(const T &msg);
     void scanI2C();
 
-    void showDigit(uint8_t digit, uint8_t position, uint8_t timeMs = 0);
+    void showDigit(uint8_t digit, uint8_t position);
     void setMode(DisplayMode mode);
 
 private:
