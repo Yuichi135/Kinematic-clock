@@ -22,6 +22,15 @@ namespace Protocol
         TIMED,
     };
 
+    enum class TransitionDirection : uint8_t
+    {
+        FIXED,
+        CLOSEST,
+        RANDOM,
+        CW,
+        CCW,
+    };
+
     struct MotorPositions
     {
         int16_t positionA;
@@ -45,6 +54,7 @@ namespace Protocol
         static constexpr MessageType ID = MessageType::Limits;
 
         TransitionTime transition;
+        TransitionDirection transitionDirection;
         float acceleration;
         uint16_t speed;
         uint16_t timeMs;

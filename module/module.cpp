@@ -16,6 +16,8 @@ Module::Module()
       _connected(false),
       _link(Wire1)
 {
+    randomSeed(rp2040.hwrand32());
+
     _dip.begin();
     _led.begin();
 
@@ -147,8 +149,8 @@ void Module::handleTarget(TargetCommand cmd)
 
 void Module::handleSingleTarget(SingleTargetCommand cmd)
 {
-    Serial.printf("Single target command: motorIndex=%d, positionA=%d, positionB=%d\n",
-                  cmd.motorIndex, cmd.target.positionA, cmd.target.positionB);
+    // Serial.printf("Single target command: motorIndex=%d, positionA=%d, positionB=%d\n",
+    //               cmd.motorIndex, cmd.target.positionA, cmd.target.positionB);
 
     if (_transitionMode == Protocol::TransitionTime::TIMED)
         _motors[cmd.motorIndex].moveTimed(cmd.target.positionA, cmd.target.positionB, _transitionTime);
@@ -164,5 +166,6 @@ void Module::handleLimits(LimitsCommand cmd)
     for (BKA30D &motor : _motors)
     {
         motor.setLimits(cmd.speed, cmd.acceleration);
+        motor.setDirection(cmd.transitionDirection);
     }
 }
