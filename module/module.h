@@ -37,6 +37,7 @@ private:
     void handleTarget(Protocol::TargetCommand cmd);
     void handleSingleTarget(Protocol::SingleTargetCommand cmd);
     void handleLimits(Protocol::LimitsCommand cmd);
+    void handleBehaviour(Protocol::BehaviourCommand cmd);
 };
 
 #endif // MODULE_H

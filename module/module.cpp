@@ -160,12 +160,20 @@ void Module::handleSingleTarget(SingleTargetCommand cmd)
 
 void Module::handleLimits(LimitsCommand cmd)
 {
-    _transitionMode = cmd.transition;
     _transitionTime = cmd.timeMs;
 
     for (BKA30D &motor : _motors)
     {
         motor.setLimits(cmd.speed, cmd.acceleration);
-        motor.setDirection(cmd.transitionDirection);
+    }
+}
+
+void Module::handleBehaviour(BehaviourCommand cmd)
+{
+    _transitionMode = cmd.transition;
+
+    for (BKA30D &motor : _motors)
+    {
+        motor.setDirection(cmd.transitionDirection, cmd.shuffleHands);
     }
 }

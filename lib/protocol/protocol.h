@@ -12,6 +12,7 @@ namespace Protocol
         Targets,
         SingleTarget,
         Limits,
+        Behaviour,
         Led,
     };
 
@@ -53,11 +54,18 @@ namespace Protocol
     {
         static constexpr MessageType ID = MessageType::Limits;
 
-        TransitionTime transition;
-        TransitionDirection transitionDirection;
         float acceleration;
         uint16_t speed;
         uint16_t timeMs;
+    };
+
+    struct __attribute__((packed)) BehaviourCommand
+    {
+        static constexpr MessageType ID = MessageType::Behaviour;
+
+        TransitionTime transition;
+        TransitionDirection transitionDirection;
+        bool shuffleHands;
     };
 
     struct __attribute__((packed)) TargetCommand

@@ -20,9 +20,10 @@ void BKA30D::setLimits(long speed, float acceleration)
     _acceleration = acceleration;
 }
 
-void BKA30D::setDirection(TransitionDirection direction)
+void BKA30D::setDirection(TransitionDirection direction, bool shuffleHands)
 {
     _direction = direction;
+    _shuffleHands = shuffleHands;
 }
 
 void BKA30D::resetLimits(AccelStepper &stepper)
@@ -46,8 +47,7 @@ void BKA30D::moveTo(long positionA, long positionB)
     resetLimits(stepperA);
     resetLimits(stepperB);
 
-    positionA = recalculateTarget(stepperA, positionA);
-    positionB = recalculateTarget(stepperB, positionB);
+    preprocessMove(positionA, positionB);
 
     stepperA.moveTo(positionA * microsteps);
     stepperB.moveTo(positionB * microsteps);
@@ -60,8 +60,7 @@ bool BKA30D::moveTimed(long position, long timeMs)
 
 bool BKA30D::moveTimed(long positionA, long positionB, long timeMs)
 {
-    positionA = recalculateTarget(stepperA, positionA);
-    positionB = recalculateTarget(stepperB, positionB);
+    preprocessMove(positionA, positionB);
     return (moveTimed(stepperA, positionA, timeMs) | moveTimed(stepperB, positionB, timeMs));
 }
 
@@ -189,4 +188,15 @@ long BKA30D::recalculateTarget(AccelStepper &stepper, long target)
     };
 
     return (position + delta) / microsteps;
+}
+
+void BKA30D::preprocessMove(long &positionA, long &positionB)
+{
+    if (_shuffleHands && random(2))
+        std::swap(positionA, positionB);
+
+    Serial.println("SWAPPING !!!");
+
+    positionA = recalculateTarget(stepperA, positionA);
+    positionB = recalculateTarget(stepperB, positionB);
 }

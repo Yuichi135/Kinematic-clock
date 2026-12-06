@@ -27,6 +27,7 @@ uint16_t accelerationId;
 uint16_t timedId;
 uint16_t modeId;
 uint16_t directionId;
+uint16_t shuffleHandsId;
 
 uint16_t ledId;
 uint16_t pulseId;
@@ -91,12 +92,14 @@ void btnLimitsCallback(Control *sender, int event)
     uint16_t timeMs = ESPUI.getControl(timedId)->value.toInt();
     uint8_t mode = ESPUI.getControl(modeId)->value.toInt();
     uint8_t direction = ESPUI.getControl(directionId)->value.toInt();
+    uint8_t shuffleHands = ESPUI.getControl(shuffleHandsId)->value.toInt();
 
     Serial.printf("Updating limits: speed=%d, acceleration=%d, timeMs=%d, mode=%d\n", speed, acceleration, timeMs, mode);
 
     for (int unit = 0; unit < MAX_UNITS; unit++)
     {
-        controller.sendToAll(Protocol::LimitsCommand{static_cast<TransitionTime>(mode), static_cast<TransitionDirection>(direction), (float)acceleration, speed, timeMs});
+        controller.sendToAll(Protocol::LimitsCommand{(float)acceleration, speed, timeMs});
+        controller.sendToAll(Protocol::BehaviourCommand{static_cast<TransitionTime>(mode), static_cast<TransitionDirection>(direction), shuffleHands});
     }
 }
 
@@ -212,6 +215,9 @@ void createLimitsGroup()
     ESPUI.addControl(ControlType::Option, "RANDOM", "2", ControlColor::None, directionId);
     ESPUI.addControl(ControlType::Option, "CW", "3", ControlColor::None, directionId);
     ESPUI.addControl(ControlType::Option, "CCW", "4", ControlColor::None, directionId);
+
+    shuffleHandsId = ESPUI.addControl(ControlType::Switcher, "", "0", ControlColor::None, panel, generalCallback);
+
     ESPUI.addControl(ControlType::Button, "", "Update", ControlColor::None, panel, btnLimitsCallback);
 }
 

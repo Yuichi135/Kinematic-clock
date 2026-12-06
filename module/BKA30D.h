@@ -13,7 +13,7 @@ public:
     BKA30D(const MotorPins internalPins, const MotorPins externalPins);
 
     void setLimits(long speed, float acceleration);
-    void setDirection(TransitionDirection direction);
+    void setDirection(TransitionDirection direction, bool shuffleHands);
     void normalizePositions();
 
     void moveTo(long *positions);
@@ -42,6 +42,7 @@ private:
     float _acceleration = defaultAcceleration;
 
     TransitionDirection _direction = TransitionDirection::CLOSEST;
+    bool _shuffleHands = false;
 
     void setupMotor(AccelStepper &stepper, const MotorPins motorPins);
     void resetLimits(AccelStepper &stepper);
@@ -49,6 +50,7 @@ private:
     bool moveTimed(AccelStepper &stepper, long target, long ms);
     float moveTime(float d, float u, float a, float vm);
 
+    void preprocessMove(long &positionA, long &positionB);
     long recalculateTarget(AccelStepper &stepper, long target);
 };
 

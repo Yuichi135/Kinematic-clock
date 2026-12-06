@@ -44,7 +44,7 @@ void Controller::update()
         showDigit(hour, 0);
         showDigit(minute, 1);
         break;
-    case ANALOG_CLOCK:
+    case ANALOG_CLOCK: // NO SWAPPING !!!
 
         if (now.tm_hour == _lastDisplayTime.tm_hour && now.tm_min == _lastDisplayTime.tm_min && now.tm_sec == _lastDisplayTime.tm_sec)
             return;
@@ -98,6 +98,7 @@ void Controller::sendToAll(const T &msg)
 }
 
 template void Controller::sendToAll<Protocol::LimitsCommand>(const Protocol::LimitsCommand &);
+template void Controller::sendToAll<Protocol::BehaviourCommand>(const Protocol::BehaviourCommand &);
 template void Controller::sendToAll<Protocol::LedCommand>(const Protocol::LedCommand &);
 template void Controller::sendToAll<Protocol::SingleTargetCommand>(const Protocol::SingleTargetCommand &);
 template void Controller::sendToAll<Protocol::TargetCommand>(const Protocol::TargetCommand &);
@@ -137,9 +138,15 @@ void Controller::setMode(DisplayMode mode)
 {
     _mode = mode;
 
-    if (mode == DIGITAL_CLOCK || mode == ANALOG_CLOCK)
+    switch (mode)
     {
+    case DisplayMode::DIGITAL_CLOCK:
         // Force fresh display update
         _lastDisplayTime = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    case DisplayMode::ANALOG_CLOCK:
+        sendToAll(Protocol::BehaviourCommand{TransitionTime::ASAP, TransitionDirection::CLOSEST, false});
+        break;
+    default:
+        break;
     }
 }
