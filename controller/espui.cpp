@@ -1,8 +1,11 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include <time.h>
 #include <ESPUI.h>
 #include "secrets.h"
 #include "controller.h"
+
+const char *TZ_NL = "CET-1CEST,M3.5.0,M10.5.0/3"; // Default, timezone NL
 
 Controller controller;
 
@@ -22,10 +25,14 @@ uint16_t controlBId;
 uint16_t speedId;
 uint16_t accelerationId;
 uint16_t timedId;
-uint16_t switcherId;
+uint16_t modeId;
+uint16_t directionId;
+uint16_t shuffleHandsId;
 
 uint16_t ledId;
 uint16_t pulseId;
+
+uint16_t displayId;
 
 void unitUpdate(int unit)
 {
@@ -35,9 +42,7 @@ void unitUpdate(int unit)
 
     Protocol::SingleTargetCommand cmd;
     cmd.motorIndex = unit % 4;
-    cmd.target = Protocol::motorPositions{posA, posB};
-    cmd.timeMs = (ESPUI.getControl(switcherId)->value.toInt() != 0) ? ESPUI.getControl(timedId)->value.toInt() : 0;
-    Serial.println("timeMs: " + String(cmd.timeMs));
+    cmd.target = Protocol::MotorPositions{posA, posB};
     controller.sendToAll(cmd);
 }
 
@@ -84,14 +89,17 @@ void btnLimitsCallback(Control *sender, int event)
 {
     uint16_t speed = ESPUI.getControl(speedId)->value.toInt();
     uint16_t acceleration = ESPUI.getControl(accelerationId)->value.toInt();
-    uint16_t timed = ESPUI.getControl(timedId)->value.toInt();
-    bool switcher = ESPUI.getControl(switcherId)->value.toInt();
+    uint16_t timeMs = ESPUI.getControl(timedId)->value.toInt();
+    uint8_t mode = ESPUI.getControl(modeId)->value.toInt();
+    uint8_t direction = ESPUI.getControl(directionId)->value.toInt();
+    uint8_t shuffleHands = ESPUI.getControl(shuffleHandsId)->value.toInt();
 
-    Serial.printf("Updating limits: speed=%d, acceleration=%d, timed=%d, switcher=%d\n", speed, acceleration, timed, switcher);
+    Serial.printf("Updating limits: speed=%d, acceleration=%d, timeMs=%d, mode=%d\n", speed, acceleration, timeMs, mode);
 
     for (int unit = 0; unit < MAX_UNITS; unit++)
     {
-        controller.sendToAll(Protocol::LimitsCommand{unit, (float)acceleration, speed});
+        controller.sendToAll(Protocol::LimitsCommand{(float)acceleration, speed, timeMs});
+        controller.sendToAll(Protocol::BehaviourCommand{static_cast<TransitionTime>(mode), static_cast<TransitionDirection>(direction), shuffleHands});
     }
 }
 
@@ -103,6 +111,38 @@ void btnLedCallback(Control *sender, int event)
     Serial.printf("Updating LED: led=%d, pulse=%d\n", led, pulse);
 
     controller.sendToAll(Protocol::LedCommand{(pulse > 0) ? 1 : led, pulse});
+}
+
+void btnDisplayCallback(Control *sender, int event)
+{
+    if (event != B_UP)
+        return;
+
+    int16_t displayValue = ESPUI.getControl(displayId)->value.toInt();
+    Serial.printf("Updating display to %d\n", displayValue);
+    controller.showDigit(displayValue, 0);
+    controller.showDigit(displayValue, 1);
+}
+
+void selectCallback(Control *sender, int event)
+{
+    Serial.printf("Select %d changed to %s\n", sender->id, sender->value.c_str());
+
+    switch (sender->value.c_str()[0])
+    {
+    case 'M':
+        controller.setMode(Controller::MANUAL);
+        break;
+    case 'D':
+        controller.setMode(Controller::DIGITAL_CLOCK);
+        break;
+    case 'A':
+        controller.setMode(Controller::ANALOG_CLOCK);
+        break;
+    default:
+        Serial.println("Unknown mode selected");
+        break;
+    }
 }
 
 void createMotorGroup(const char *name, uint16_t moduleIndex)
@@ -160,7 +200,24 @@ void createLimitsGroup()
     ESPUI.addControl(ControlType::Min, "", "0", ControlColor::None, timedId);
     ESPUI.addControl(ControlType::Max, "", "60000", ControlColor::None, timedId);
 
-    switcherId = ESPUI.addControl(ControlType::Switcher, "", "0", ControlColor::None, panel, generalCallback);
+    // dropdown
+    modeId = ESPUI.addControl(ControlType::Select, "Select mode", "1", ControlColor::None, panel, generalCallback);
+    // MUST MATCH TRANSITIONMODE ENUM
+    ESPUI.addControl(ControlType::Option, "FIXED", "0", ControlColor::None, modeId);
+    ESPUI.addControl(ControlType::Option, "ASAP", "1", ControlColor::None, modeId);
+    ESPUI.addControl(ControlType::Option, "TIMED", "2", ControlColor::None, modeId);
+
+    // dropdown
+    directionId = ESPUI.addControl(ControlType::Select, "Select direction", "1", ControlColor::None, panel, generalCallback);
+    // MUST MATCH TRANSITIONTIME ENUM
+    ESPUI.addControl(ControlType::Option, "FIXED", "0", ControlColor::None, directionId);
+    ESPUI.addControl(ControlType::Option, "CLOSEST", "1", ControlColor::None, directionId);
+    ESPUI.addControl(ControlType::Option, "RANDOM", "2", ControlColor::None, directionId);
+    ESPUI.addControl(ControlType::Option, "CW", "3", ControlColor::None, directionId);
+    ESPUI.addControl(ControlType::Option, "CCW", "4", ControlColor::None, directionId);
+
+    shuffleHandsId = ESPUI.addControl(ControlType::Switcher, "", "0", ControlColor::None, panel, generalCallback);
+
     ESPUI.addControl(ControlType::Button, "", "Update", ControlColor::None, panel, btnLimitsCallback);
 }
 
@@ -189,6 +246,27 @@ void createSetupGroup()
         controller.scanI2C(); });
 }
 
+void createDisplayGroup()
+{
+    uint16_t panel = ESPUI.addControl(ControlType::Label, "Display", "", ControlColor::Wetasphalt, Control::noParent);
+
+    displayId = ESPUI.addControl(ControlType::Number, "", "0", ControlColor::None, panel, generalCallback);
+    ESPUI.addControl(ControlType::Min, "", "0", ControlColor::None, panel);
+    ESPUI.addControl(ControlType::Max, "", "99", ControlColor::None, panel);
+
+    ESPUI.addControl(ControlType::Button, "", "Update display", ControlColor::None, panel, btnDisplayCallback);
+}
+
+void createModeGroup()
+{
+    uint16_t panel = ESPUI.addControl(ControlType::Label, "Mode", "", ControlColor::Wetasphalt, Control::noParent);
+
+    uint16_t select = ESPUI.addControl(ControlType::Select, "Select Title", "Initial Value", ControlColor::Alizarin, panel, selectCallback);
+    ESPUI.addControl(ControlType::Option, "Manual", "M", ControlColor::Alizarin, select);
+    ESPUI.addControl(ControlType::Option, "Clock - Digital", "D", ControlColor::Alizarin, select);
+    ESPUI.addControl(ControlType::Option, "Clock - Analog", "A", ControlColor::Alizarin, select);
+}
+
 void setup()
 {
     Serial.begin(115200);
@@ -210,6 +288,8 @@ void setup()
     Serial.print("IP address: ");
     Serial.println(WiFi.getMode() == WIFI_AP ? WiFi.softAPIP() : WiFi.localIP());
 
+    configTzTime(TZ_NL, "pool.ntp.org", "time.google.com");
+
     // Final product has 6 modules. (can be up to 32)
     createMotorGroup("Module 1", 0);
     createMotorGroup("Module 2", 1);
@@ -223,6 +303,8 @@ void setup()
     createLimitsGroup();
     createLedGroup();
     createSetupGroup();
+    createDisplayGroup();
+    createModeGroup();
 
     ESPUI.begin("Debug Panel");
 }

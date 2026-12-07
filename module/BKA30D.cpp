@@ -20,6 +20,12 @@ void BKA30D::setLimits(long speed, float acceleration)
     _acceleration = acceleration;
 }
 
+void BKA30D::setDirection(TransitionDirection direction, bool shuffleHands)
+{
+    _direction = direction;
+    _shuffleHands = shuffleHands;
+}
+
 void BKA30D::resetLimits(AccelStepper &stepper)
 {
     stepper.setMaxSpeed(_speed);
@@ -41,6 +47,8 @@ void BKA30D::moveTo(long positionA, long positionB)
     resetLimits(stepperA);
     resetLimits(stepperB);
 
+    preprocessMove(positionA, positionB);
+
     stepperA.moveTo(positionA * microsteps);
     stepperB.moveTo(positionB * microsteps);
 }
@@ -52,6 +60,7 @@ bool BKA30D::moveTimed(long position, long timeMs)
 
 bool BKA30D::moveTimed(long positionA, long positionB, long timeMs)
 {
+    preprocessMove(positionA, positionB);
     return (moveTimed(stepperA, positionA, timeMs) | moveTimed(stepperB, positionB, timeMs));
 }
 
@@ -130,4 +139,64 @@ void BKA30D::run()
 {
     stepperA.run();
     stepperB.run();
+}
+
+// Occasionally reset 0 to limit overflow
+void BKA30D::normalizePositions()
+{
+    if (stepperA.distanceToGo() == 0)
+        stepperA.setCurrentPosition(stepperA.currentPosition() % stepsPerRev);
+
+    if (stepperB.distanceToGo() == 0)
+        stepperB.setCurrentPosition(stepperB.currentPosition() % stepsPerRev);
+}
+
+// TODO: Fix inconsistent target/position definition with or without microsteps
+// FIX wrap or no wrap
+long BKA30D::recalculateTarget(AccelStepper &stepper, long target)
+{
+    TransitionDirection direction = _direction;
+
+    if (direction == TransitionDirection::RANDOM)
+        direction = random(2) ? TransitionDirection::CW : TransitionDirection::CCW;
+
+    target = target * microsteps;
+    long position = stepper.currentPosition();
+    long delta = (target - position) % stepsPerRev;
+
+    switch (_direction)
+    {
+    case TransitionDirection::CLOSEST:
+        if (delta > stepsPerRev / 2)
+            delta -= stepsPerRev;
+        else if (delta < -stepsPerRev / 2)
+            delta += stepsPerRev;
+        break;
+    case TransitionDirection::CW:
+        if (delta < 0)
+            delta += stepsPerRev;
+        break;
+    case TransitionDirection::CCW:
+        if (delta > 0)
+            delta -= stepsPerRev;
+        break;
+    case TransitionDirection::RANDOM:
+
+    default:
+    case TransitionDirection::FIXED:
+        return target / microsteps;
+    };
+
+    return (position + delta) / microsteps;
+}
+
+void BKA30D::preprocessMove(long &positionA, long &positionB)
+{
+    if (_shuffleHands && random(2))
+        std::swap(positionA, positionB);
+
+    Serial.println("SWAPPING !!!");
+
+    positionA = recalculateTarget(stepperA, positionA);
+    positionB = recalculateTarget(stepperB, positionB);
 }
