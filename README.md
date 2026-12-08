@@ -1,7 +1,9 @@
 # Kinematic Clock
-A kinematic clock HEAVILY inspired by the ClockClock 24 by Humans since 1982. I started this project because I thought the clock was very cool, but found the price outrageous. And it seemed like a fun hobby project.
+A kinematic clock HEAVILY inspired by the ClockClock 24 by [Humans since 1982](https://www.humanssince1982.com/en-eu). I started this project because I thought the clock was very cool, but found the price outrageous. And it seemed like a fun hobby project.
 
 It consists of a 8x3 grid, made out of 24 individual clocks. Together they coordinate movements to display time in the 24 hour format. To make this possible I designed a module responsible for 4 sub-clocks.
+
+![img1](/images/digital%20mode.gif)
 
 ## Hardware
 This kinematic clock consists out of 2 parts, the controller (master) and the modules (slaves). The controller en modules are connected via daisy chained I2C bus
@@ -13,7 +15,7 @@ See schematic for more details.
 
 ##### Motor
 Each sub-clock needs to be able to operate their hands independently on the same axis. This would be possible by using 2 separate motors and designing a gearing system resulting in 2 output shafts inside each other like [this one](https://mcuoneclipse.com/2019/08/25/diy-stepper-motor-clock-with-nxp-lpc845-brk/). 
-OR one could buy an existing dual shaft motor, one which look suspiciously like the ones HS1982 use, fit perfectly within this project.
+OR one could buy an existing dual shaft motor, one which look suspiciously like the ones HS1982 use and fit perfectly within this project.
 
 These are dual shaft motors used in cars. HS1982 probably use VID28-05 steppers, but these are hard to come by. The BKA30D-R5C is almost identical to the VID28-05, only differing slightly by specs. Luckily these are easier to find. Note that the R5C (continuous) variant is used, the regular R5 has stops (which can be removed but are tedious).
 
@@ -26,7 +28,8 @@ With 4 BKA30D motors in mind an appropriate microcontroller was needed. I landed
 ![Schematic](docs/PCB/Schematic%20v0.2.png)
 
 #### PCB
-![Schematic](docs/PCB/PCB%20layout%20v0.2.png)
+Note: when designing the footprint of the BKA30D motors, I forgot that the motor would be mounted on the back of the PCB, causing it to no longer fit the intended way. The PCB is still usable by flipping the direction internally and by snapping off the mounting pins of the motors.
+![PCB layout](docs/PCB/PCB%20layout%20v0.2.png)
 
 ### Controller
 The controller is responsible to control every module. There were a few requirements:
@@ -54,3 +57,10 @@ Ideally a aluminium block would have been CNC'd for the backboard, but this was 
 I experimented with making the housing out of forged carbon fiber by compression molding it, but unfortunately I lacked the clamping force or the specific gear to make this possible. Maybe in the future I'll make the hands out of carbon fiber.
 
 Furthermore the hands and mounting were also 3D-printed.
+
+# Current build
+This is the backside of the fixture, **without the controller**.
+![Back](/images/kinematic%20clock%20back.png)
+
+
+![Analog mode](/images/digital%20to%20analog%20mode.gif)
