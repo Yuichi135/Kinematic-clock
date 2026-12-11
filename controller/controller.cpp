@@ -140,11 +140,11 @@ void Controller::setMode(DisplayMode mode)
 
     switch (mode)
     {
+    case DisplayMode::ANALOG_CLOCK:
+        sendToAll(Protocol::BehaviourCommand{TransitionTime::ASAP, TransitionDirection::CLOSEST, false});
     case DisplayMode::DIGITAL_CLOCK:
         // Force fresh display update
         _lastDisplayTime = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-    case DisplayMode::ANALOG_CLOCK:
-        sendToAll(Protocol::BehaviourCommand{TransitionTime::ASAP, TransitionDirection::CLOSEST, false});
         break;
     default:
         break;
