@@ -78,44 +78,32 @@ void Module::onReceive(int bytes)
     switch (_link.receiveType())
     {
     case MessageType::Led:
-    {
-        LedCommand msg;
-        if (!_link.receive(msg))
-            break;
-
-        handleLed(msg);
+        receiveAndHandle<LedCommand>();
         break;
-    }
     case MessageType::Targets:
-    {
-        TargetCommand msg;
-        if (!_link.receive(msg))
-            break;
-
-        handleTarget(msg);
+        receiveAndHandle<TargetCommand>();
         break;
-    }
     case MessageType::SingleTarget:
-    {
-        SingleTargetCommand msg;
-        if (!_link.receive(msg))
-            break;
-
-        handleSingleTarget(msg);
+        receiveAndHandle<SingleTargetCommand>();
         break;
-    };
     case MessageType::Limits:
-    {
-        LimitsCommand msg;
-        if (!_link.receive(msg))
-            break;
-        handleLimits(msg);
+        receiveAndHandle<LimitsCommand>();
         break;
-    }
+    case MessageType::Behaviour:
+        receiveAndHandle<BehaviourCommand>();
+        break;
     }
 }
 
-void Module::handleLed(LedCommand cmd)
+template <typename Msg>
+void Module::receiveAndHandle()
+{
+    Msg msg;
+    if (_link.receive(msg))
+        handle(msg);
+}
+
+void Module::handle(LedCommand cmd)
 {
     if (!cmd.on)
     {
@@ -129,7 +117,7 @@ void Module::handleLed(LedCommand cmd)
         _led.on();
 }
 
-void Module::handleTarget(TargetCommand cmd)
+void Module::handle(TargetCommand cmd)
 {
     if (_transitionMode == Protocol::TransitionTime::TIMED)
     {
@@ -147,7 +135,7 @@ void Module::handleTarget(TargetCommand cmd)
     }
 }
 
-void Module::handleSingleTarget(SingleTargetCommand cmd)
+void Module::handle(SingleTargetCommand cmd)
 {
     // Serial.printf("Single target command: motorIndex=%d, positionA=%d, positionB=%d\n",
     //               cmd.motorIndex, cmd.target.positionA, cmd.target.positionB);
@@ -158,7 +146,7 @@ void Module::handleSingleTarget(SingleTargetCommand cmd)
         _motors[cmd.motorIndex].moveTo(cmd.target.positionA, cmd.target.positionB);
 }
 
-void Module::handleLimits(LimitsCommand cmd)
+void Module::handle(LimitsCommand cmd)
 {
     _transitionTime = cmd.timeMs;
 
@@ -168,7 +156,7 @@ void Module::handleLimits(LimitsCommand cmd)
     }
 }
 
-void Module::handleBehaviour(BehaviourCommand cmd)
+void Module::handle(BehaviourCommand cmd)
 {
     _transitionMode = cmd.transition;
 

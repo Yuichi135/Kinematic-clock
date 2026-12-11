@@ -33,11 +33,13 @@ private:
 
     void setupI2C();
     void onReceive(int bytes);
-    void handleLed(Protocol::LedCommand cmd);
-    void handleTarget(Protocol::TargetCommand cmd);
-    void handleSingleTarget(Protocol::SingleTargetCommand cmd);
-    void handleLimits(Protocol::LimitsCommand cmd);
-    void handleBehaviour(Protocol::BehaviourCommand cmd);
+    template <typename Msg>
+    void receiveAndHandle();
+    void handle(Protocol::LedCommand cmd);
+    void handle(Protocol::TargetCommand cmd);
+    void handle(Protocol::SingleTargetCommand cmd);
+    void handle(Protocol::LimitsCommand cmd);
+    void handle(Protocol::BehaviourCommand cmd);
 };
 
 #endif // MODULE_H
