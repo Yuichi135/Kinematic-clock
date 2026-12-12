@@ -137,9 +137,6 @@ void Module::handle(TargetCommand cmd)
 
 void Module::handle(SingleTargetCommand cmd)
 {
-    // Serial.printf("Single target command: motorIndex=%d, positionA=%d, positionB=%d\n",
-    //               cmd.motorIndex, cmd.target.positionA, cmd.target.positionB);
-
     if (_transitionMode == Protocol::TransitionTime::TIMED)
         _motors[cmd.motorIndex].moveTimed(cmd.target.positionA, cmd.target.positionB, _transitionTime);
     else

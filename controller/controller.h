@@ -16,6 +16,8 @@ public:
         MANUAL
     };
 
+    static constexpr uint microsteps = 12;
+
     Controller();
     void init();
     void update();

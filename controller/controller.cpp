@@ -48,8 +48,9 @@ void Controller::update()
 
         if (now.tm_hour == _lastDisplayTime.tm_hour && now.tm_min == _lastDisplayTime.tm_min && now.tm_sec == _lastDisplayTime.tm_sec)
             return;
-        int hourPos = (hour % 12) * 30 + (minute / 2);
-        int minutePos = minute * 6 + (second / 10);
+
+        int hourPos = ((hour % 12) * 3600 + minute * 60 + second) / 10;
+        int minutePos = ((minute * 60 + second) * 6) / 5;
 
         Protocol::MotorPositions motorPos{minutePos, hourPos};
         sendToAll(Protocol::TargetCommand{motorPos, motorPos, motorPos, motorPos});
@@ -119,15 +120,15 @@ void Controller::showDigit(uint8_t digit, uint8_t position)
 
         Protocol::SingleTargetCommand cmd;
         cmd.motorIndex = i % 2;
-        cmd.target.positionA = digits[firstDigit][i][0];
-        cmd.target.positionB = digits[firstDigit][i][1];
+        cmd.target.positionA = digits[firstDigit][i][0] * microsteps;
+        cmd.target.positionB = digits[firstDigit][i][1] * microsteps;
 
         Serial.printf("Sending digit %d to motor %d on address 0x%02X: A=%d, B=%d\n", firstDigit, i, moduleAddress, cmd.target.positionA, cmd.target.positionB);
         _i2cLink.send(moduleAddress, cmd);
 
         cmd.motorIndex = i % 2 + 2;
-        cmd.target.positionA = digits[lastDigit][i][0];
-        cmd.target.positionB = digits[lastDigit][i][1];
+        cmd.target.positionA = digits[lastDigit][i][0] * microsteps;
+        cmd.target.positionB = digits[lastDigit][i][1] * microsteps;
 
         Serial.printf("Sending digit %d to motor %d on address 0x%02X: A=%d, B=%d\n", lastDigit, i, moduleAddress, cmd.target.positionA, cmd.target.positionB);
         _i2cLink.send(moduleAddress, cmd);

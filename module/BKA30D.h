@@ -29,8 +29,7 @@ private:
     AccelStepper stepperA;
     AccelStepper stepperB;
 
-    const uint microsteps = 12;
-    const long stepsPerRev = 360 * microsteps;
+    static constexpr long stepsPerRev = 4320;
 
     const uint defaultSpeed = 1500;
     const float defaultAcceleration = 500;

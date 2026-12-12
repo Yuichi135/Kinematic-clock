@@ -36,8 +36,8 @@ uint16_t displayId;
 
 void unitUpdate(int unit)
 {
-    int16_t posA = ESPUI.getControl(motorControls[unit].idPos[0])->value.toInt();
-    int16_t posB = ESPUI.getControl(motorControls[unit].idPos[1])->value.toInt();
+    int16_t posA = ESPUI.getControl(motorControls[unit].idPos[0])->value.toInt() * Controller::microsteps;
+    int16_t posB = ESPUI.getControl(motorControls[unit].idPos[1])->value.toInt() * Controller::microsteps;
     Serial.printf("Unit %d: %d, %d\n", unit + 1, posA, posB);
 
     Protocol::SingleTargetCommand cmd;

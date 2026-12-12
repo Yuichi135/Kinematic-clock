@@ -49,8 +49,8 @@ void BKA30D::moveTo(long positionA, long positionB)
 
     preprocessMove(positionA, positionB);
 
-    stepperA.moveTo(positionA * microsteps);
-    stepperB.moveTo(positionB * microsteps);
+    stepperA.moveTo(positionA);
+    stepperB.moveTo(positionB);
 }
 
 bool BKA30D::moveTimed(long position, long timeMs)
@@ -86,7 +86,6 @@ float BKA30D::moveTime(float d, float u, float a, float vm)
 
 bool BKA30D::moveTimed(AccelStepper &stepper, long target, long ms)
 {
-    target = target * microsteps;
     float dist = target - stepper.currentPosition();
     float d = fabsf(dist);
     float v = stepper.speed();
@@ -151,7 +150,6 @@ void BKA30D::normalizePositions()
         stepperB.setCurrentPosition(stepperB.currentPosition() % stepsPerRev);
 }
 
-// TODO: Fix inconsistent target/position definition with or without microsteps
 // FIX wrap or no wrap
 long BKA30D::recalculateTarget(AccelStepper &stepper, long target)
 {
@@ -160,11 +158,10 @@ long BKA30D::recalculateTarget(AccelStepper &stepper, long target)
     if (direction == TransitionDirection::RANDOM)
         direction = random(2) ? TransitionDirection::CW : TransitionDirection::CCW;
 
-    target = target * microsteps;
     long position = stepper.currentPosition();
     long delta = (target - position) % stepsPerRev;
 
-    switch (_direction)
+    switch (direction)
     {
     case TransitionDirection::CLOSEST:
         if (delta > stepsPerRev / 2)
@@ -180,14 +177,13 @@ long BKA30D::recalculateTarget(AccelStepper &stepper, long target)
         if (delta > 0)
             delta -= stepsPerRev;
         break;
-    case TransitionDirection::RANDOM:
-
     default:
+    // case TransitionDirection::RANDOM:
     case TransitionDirection::FIXED:
-        return target / microsteps;
-    };
+        return target;
+    }
 
-    return (position + delta) / microsteps;
+    return position + delta;
 }
 
 void BKA30D::preprocessMove(long &positionA, long &positionB)
