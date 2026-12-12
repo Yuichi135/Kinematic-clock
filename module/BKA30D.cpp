@@ -32,6 +32,11 @@ void BKA30D::resetLimits(AccelStepper &stepper)
     stepper.setAcceleration(_acceleration);
 }
 
+void BKA30D::setRamp(bool useRamp)
+{
+    _useRamp = useRamp;
+}
+
 void BKA30D::moveTo(long *positions)
 {
     moveTo(positions[0], positions[1]);
@@ -136,8 +141,16 @@ bool BKA30D::moveTimed(AccelStepper &stepper, long target, long ms)
 
 void BKA30D::run()
 {
-    stepperA.run();
-    stepperB.run();
+    if (_useRamp)
+    {
+        stepperA.run();
+        stepperB.run();
+    }
+    else
+    {
+        stepperA.runSpeedToPosition();
+        stepperA.runSpeedToPosition();
+    }
 }
 
 // Occasionally reset 0 to limit overflow

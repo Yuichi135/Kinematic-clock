@@ -15,6 +15,7 @@ public:
     void setLimits(long speed, float acceleration);
     void setDirection(TransitionDirection direction, bool shuffleHands);
     void normalizePositions();
+    void setRamp(bool useRamp);
 
     void moveTo(long *positions);
     void moveTo(long position);
@@ -42,6 +43,7 @@ private:
 
     TransitionDirection _direction = TransitionDirection::CLOSEST;
     bool _shuffleHands = false;
+    bool _useRamp = true;
 
     void setupMotor(AccelStepper &stepper, const MotorPins motorPins);
     void resetLimits(AccelStepper &stepper);

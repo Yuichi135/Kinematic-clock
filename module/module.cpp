@@ -160,5 +160,6 @@ void Module::handle(BehaviourCommand cmd)
     for (BKA30D &motor : _motors)
     {
         motor.setDirection(cmd.transitionDirection, cmd.shuffleHands);
+        motor.setRamp(cmd.transition != TransitionTime::FIXED);
     }
 }
