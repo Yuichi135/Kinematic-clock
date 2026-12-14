@@ -2,12 +2,10 @@
 #include "syncedClock.h"
 #include <ArduinoLog.h>
 
-BKA30D::BKA30D(const MotorPins internalPins, const MotorPins externalPins)
+BKA30D::BKA30D(const MotorPins internalPins, const MotorPins externalPins) : _id(_nextId++)
 {
     setupMotor(stepperA, internalPins);
     setupMotor(stepperB, externalPins);
-
-    setSpeed(12, 1);
 
     stepperB.setPinsInverted(true, false, false); // External motor is reversed
     Log.infoln("Constructed BKA30D object");
@@ -55,7 +53,7 @@ void BKA30D::setMode(Mode mode)
         uint32_t timeInSec = SyncedClock::now();
         uint16_t hourPos = (timeInSec % 43200) / 10;
         uint16_t minutePos = (timeInSec % 3600) * stepsPerRev / 3600;
-        moveTimed(minutePos, hourPos, 5000);
+        moveTimed(minutePos, hourPos, 5000 + (1000 / minuteSpeed / 4 * _id)); // Slightly stagger to reduce noise
         break;
     }
     case ANALOG_CRUISE:

@@ -40,6 +40,9 @@ private:
     AccelStepper stepperA;
     AccelStepper stepperB;
 
+    static inline uint8_t _nextId = 0;
+    const uint8_t _id;
+
     static constexpr long stepsPerRev = 4320;
     static constexpr float minuteSpeed = stepsPerRev / 3600.0;
     static constexpr float hourSpeed = minuteSpeed / 12;
