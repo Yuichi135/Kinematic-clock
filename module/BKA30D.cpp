@@ -47,6 +47,7 @@ void BKA30D::setRamp(bool useRamp)
 
 void BKA30D::setMode(Mode mode)
 {
+    Log.traceln(F("Setting mode: %d"), static_cast<int>(mode));
     switch (mode)
     {
     case ANALOG_TO_POSITION:
@@ -197,8 +198,6 @@ void BKA30D::run()
         break;
     }
 
-    if (_mode != _prevMode)
-        Log.fatalln(F("Mode switched %d"), static_cast<int>(_mode));
     _prevMode = _mode;
 }
 
