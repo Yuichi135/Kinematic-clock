@@ -1,11 +1,16 @@
 #include "BKA30D.h"
+#include "syncedClock.h"
+#include <ArduinoLog.h>
 
 BKA30D::BKA30D(const MotorPins internalPins, const MotorPins externalPins)
 {
     setupMotor(stepperA, internalPins);
     setupMotor(stepperB, externalPins);
 
+    setSpeed(12, 1);
+
     stepperB.setPinsInverted(true, false, false); // External motor is reversed
+    Log.infoln("Constructed BKA30D object");
 }
 
 void BKA30D::setupMotor(AccelStepper &stepper, const MotorPins motorPins)
@@ -14,14 +19,16 @@ void BKA30D::setupMotor(AccelStepper &stepper, const MotorPins motorPins)
     resetLimits(stepper);
 }
 
-void BKA30D::setLimits(long speed, float acceleration)
+void BKA30D::setLimits(float speed, float acceleration)
 {
+    Log.traceln(F("Setting motor limits: speed: %D, acc: %D"), speed, acceleration);
     _speed = speed;
     _acceleration = acceleration;
 }
 
 void BKA30D::setDirection(TransitionDirection direction, bool shuffleHands)
 {
+    Log.traceln(F("Setting direction: dir: %d  shuffle: %T"), static_cast<int>(direction), shuffleHands);
     _direction = direction;
     _shuffleHands = shuffleHands;
 }
@@ -34,7 +41,29 @@ void BKA30D::resetLimits(AccelStepper &stepper)
 
 void BKA30D::setRamp(bool useRamp)
 {
+    Log.traceln(F("Setting ramp: %T"), useRamp);
     _useRamp = useRamp;
+}
+
+void BKA30D::setMode(Mode mode)
+{
+    switch (mode)
+    {
+    case ANALOG_TO_POSITION:
+    {
+        uint32_t timeInSec = SyncedClock::now();
+        uint16_t hourPos = (timeInSec % 43200) / 10;
+        uint16_t minutePos = (timeInSec % 3600) * stepsPerRev / 3600;
+        moveTimed(minutePos, hourPos, 5000);
+        break;
+    }
+    case ANALOG_CRUISE:
+        setSpeed(minuteSpeed, hourSpeed);
+    default:
+        break;
+    }
+
+    _mode = mode;
 }
 
 void BKA30D::moveTo(long *positions)
@@ -49,6 +78,7 @@ void BKA30D::moveTo(long position)
 
 void BKA30D::moveTo(long positionA, long positionB)
 {
+    setMode(TARGET);
     resetLimits(stepperA);
     resetLimits(stepperB);
 
@@ -65,11 +95,11 @@ bool BKA30D::moveTimed(long position, long timeMs)
 
 bool BKA30D::moveTimed(long positionA, long positionB, long timeMs)
 {
+    setMode(TARGET);
     preprocessMove(positionA, positionB);
     return (moveTimed(stepperA, positionA, timeMs) | moveTimed(stepperB, positionB, timeMs));
 }
 
-// shoutout Claude
 float BKA30D::moveTime(float d, float u, float a, float vm)
 {
     if (d < u * fabsf(u) / (2 * a))
@@ -141,21 +171,41 @@ bool BKA30D::moveTimed(AccelStepper &stepper, long target, long ms)
 
 void BKA30D::run()
 {
-    if (_useRamp)
+    switch (_mode)
     {
-        stepperA.run();
-        stepperB.run();
+    case Mode::ANALOG_TO_POSITION:
+        if (stepperA.distanceToGo() == 0 && stepperB.distanceToGo() == 0)
+        {
+            setMode(ANALOG_CRUISE);
+        }
+    case Mode::TARGET:
+        if (_useRamp)
+        {
+            stepperA.run();
+            stepperB.run();
+        }
+        else
+        {
+            stepperA.runSpeedToPosition();
+            stepperB.runSpeedToPosition();
+        }
+        break;
+    case Mode::ANALOG_CRUISE:
+    case Mode::CONTINUOUS:
+        stepperA.runSpeed();
+        stepperB.runSpeed();
+        break;
     }
-    else
-    {
-        stepperA.runSpeedToPosition();
-        stepperA.runSpeedToPosition();
-    }
+
+    if (_mode != _prevMode)
+        Log.fatalln(F("Mode switched %d"), static_cast<int>(_mode));
+    _prevMode = _mode;
 }
 
 // Occasionally reset 0 to limit overflow
 void BKA30D::normalizePositions()
 {
+    Log.traceln("Normalizing motor positions");
     if (stepperA.distanceToGo() == 0)
         stepperA.setCurrentPosition(stepperA.currentPosition() % stepsPerRev);
 
@@ -202,10 +252,18 @@ long BKA30D::recalculateTarget(AccelStepper &stepper, long target)
 void BKA30D::preprocessMove(long &positionA, long &positionB)
 {
     if (_shuffleHands && random(2))
+    {
         std::swap(positionA, positionB);
-
-    Serial.println("SWAPPING !!!");
+        Log.traceln("Swapped hand positions");
+    }
 
     positionA = recalculateTarget(stepperA, positionA);
     positionB = recalculateTarget(stepperB, positionB);
+}
+
+void BKA30D::setSpeed(float speedA, float speedB)
+{
+    Log.traceln(F("Setting motorspeed. A: %D, B: %D"), speedA, speedB);
+    stepperA.setSpeed(speedA);
+    stepperB.setSpeed(speedB);
 }

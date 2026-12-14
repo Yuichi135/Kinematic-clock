@@ -43,7 +43,7 @@ void unitUpdate(int unit)
     Protocol::SingleTargetCommand cmd;
     cmd.motorIndex = unit % 4;
     cmd.target = Protocol::MotorPositions{posA, posB};
-    controller.sendToAll(cmd);
+    controller.send(cmd, unit / 6);
 }
 
 void generalCallback(Control *sender, int type) {}
@@ -79,32 +79,38 @@ void btnControlCallback(Control *sender, int event)
         ESPUI.updateNumber(motorControls[unit].idPos[1], posB);
     }
 
-    for (int unit = 0; unit < MAX_MOTORS; unit++)
-    {
-        unitUpdate(unit);
-    }
+    MotorPositions mpos{posA, posB};
+
+    Protocol::TargetCommand cmd;
+    for (int i = 0; i < 4; i++)
+        cmd.positions[i] = mpos;
+
+    controller.sendToAll(cmd);
 }
 
 void btnLimitsCallback(Control *sender, int event)
 {
-    uint16_t speed = ESPUI.getControl(speedId)->value.toInt();
-    uint16_t acceleration = ESPUI.getControl(accelerationId)->value.toInt();
-    uint16_t timeMs = ESPUI.getControl(timedId)->value.toInt();
+    if (event != B_UP)
+        return;
+
+    float speed = ESPUI.getControl(speedId)->value.toFloat();
+    float acceleration = ESPUI.getControl(accelerationId)->value.toFloat();
+    uint16_t timeMs = static_cast<uint16_t>(constrain(ESPUI.getControl(timedId)->value.toInt(), 0L, 65535L));
     uint8_t mode = ESPUI.getControl(modeId)->value.toInt();
     uint8_t direction = ESPUI.getControl(directionId)->value.toInt();
     uint8_t shuffleHands = ESPUI.getControl(shuffleHandsId)->value.toInt();
 
     Serial.printf("Updating limits: speed=%d, acceleration=%d, timeMs=%d, mode=%d\n", speed, acceleration, timeMs, mode);
 
-    for (int unit = 0; unit < MAX_UNITS; unit++)
-    {
-        controller.sendToAll(Protocol::LimitsCommand{(float)acceleration, speed, timeMs});
-        controller.sendToAll(Protocol::BehaviourCommand{static_cast<TransitionTime>(mode), static_cast<TransitionDirection>(direction), shuffleHands});
-    }
+    controller.sendToAll(Protocol::LimitsCommand{acceleration, speed, timeMs});
+    controller.sendToAll(Protocol::BehaviourCommand{static_cast<TransitionTime>(mode), static_cast<TransitionDirection>(direction), shuffleHands});
 }
 
 void btnLedCallback(Control *sender, int event)
 {
+    if (event != B_UP)
+        return;
+
     uint16_t led = ESPUI.getControl(ledId)->value.toInt();
     uint16_t pulse = ESPUI.getControl(pulseId)->value.toInt();
 

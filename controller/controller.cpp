@@ -4,7 +4,7 @@
 #include "i2c.h"
 #include "digit.h"
 
-Controller::Controller() : _i2cLink(Wire), _deviceCount(0), _mode(MANUAL), _lastDisplayTime({0, 0, 0, 0, 0, 0, 0, 0, 0})
+Controller::Controller() : _i2cLink(Wire), _deviceCount(0), _mode(MANUAL), _lastDisplayTime({})
 {
     Serial.println("Controller created");
 }
@@ -44,16 +44,6 @@ void Controller::update()
         showDigit(hour, 0);
         showDigit(minute, 1);
         break;
-    case ANALOG_CLOCK: // NO SWAPPING !!!
-
-        if (now.tm_hour == _lastDisplayTime.tm_hour && now.tm_min == _lastDisplayTime.tm_min && now.tm_sec == _lastDisplayTime.tm_sec)
-            return;
-
-        int hourPos = ((hour % 12) * 3600 + minute * 60 + second) / 10;
-        int minutePos = ((minute * 60 + second) * 6) / 5;
-
-        Protocol::MotorPositions motorPos{minutePos, hourPos};
-        sendToAll(Protocol::TargetCommand{motorPos, motorPos, motorPos, motorPos});
     }
 
     _lastDisplayTime = now;
@@ -88,22 +78,6 @@ void Controller::scanI2C()
     Serial.printf("Found %d devices\n", _deviceCount);
 }
 
-template <typename T>
-void Controller::sendToAll(const T &msg)
-{
-    for (uint8_t i = 0; i < _deviceCount; i++)
-    {
-        if (!_i2cLink.send(_addresses[i], msg))
-            Serial.printf("Failed to send message to device 0x%02X\n", _addresses[i]);
-    }
-}
-
-template void Controller::sendToAll<Protocol::LimitsCommand>(const Protocol::LimitsCommand &);
-template void Controller::sendToAll<Protocol::BehaviourCommand>(const Protocol::BehaviourCommand &);
-template void Controller::sendToAll<Protocol::LedCommand>(const Protocol::LedCommand &);
-template void Controller::sendToAll<Protocol::SingleTargetCommand>(const Protocol::SingleTargetCommand &);
-template void Controller::sendToAll<Protocol::TargetCommand>(const Protocol::TargetCommand &);
-
 // position 0 = left half, position 1 = right half
 void Controller::showDigit(uint8_t digit, uint8_t position)
 {
@@ -117,6 +91,11 @@ void Controller::showDigit(uint8_t digit, uint8_t position)
     for (uint8_t i = 0; i < 6; i++)
     {
         uint8_t moduleAddress = (position == 0) ? _addresses[i / 2] : _addresses[i / 2 + 3];
+        if (moduleAddress == 0)
+        {
+            Serial.println("Missing modules, can't send message");
+            continue;
+        }
 
         Protocol::SingleTargetCommand cmd;
         cmd.motorIndex = i % 2;
@@ -139,15 +118,26 @@ void Controller::setMode(DisplayMode mode)
 {
     _mode = mode;
 
+    tm now;
+    if (!getLocalTime(&now, 100))
+    {
+        Serial.println("Failed to obtain time");
+        return;
+    }
+
     switch (mode)
     {
     case DisplayMode::ANALOG_CLOCK:
-        sendToAll(Protocol::BehaviourCommand{TransitionTime::ASAP, TransitionDirection::CLOSEST, false});
+        sendToAll(Protocol::TimeCommand{static_cast<uint8_t>(now.tm_hour), static_cast<uint8_t>(now.tm_min), static_cast<uint8_t>(now.tm_sec)});
+        sendToAll(Protocol::PatternCommand{Pattern::ANALOG_CLOCK});
+        break;
     case DisplayMode::DIGITAL_CLOCK:
         // Force fresh display update
-        _lastDisplayTime = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+        _lastDisplayTime = {};
+        sendToAll(Protocol::PatternCommand{Pattern::POSITION});
         break;
     default:
+        sendToAll(Protocol::PatternCommand{Pattern::POSITION});
         break;
     }
 }

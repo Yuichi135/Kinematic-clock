@@ -10,12 +10,22 @@ using namespace Protocol;
 class BKA30D
 {
 public:
+    enum Mode
+    {
+        TARGET,
+        CONTINUOUS,
+        TARGET_CONTINUE,
+        ANALOG_TO_POSITION,
+        ANALOG_CRUISE,
+    };
+
     BKA30D(const MotorPins internalPins, const MotorPins externalPins);
 
-    void setLimits(long speed, float acceleration);
+    void setLimits(float speed, float acceleration);
     void setDirection(TransitionDirection direction, bool shuffleHands);
     void normalizePositions();
     void setRamp(bool useRamp);
+    void setMode(Mode mode);
 
     void moveTo(long *positions);
     void moveTo(long position);
@@ -31,6 +41,8 @@ private:
     AccelStepper stepperB;
 
     static constexpr long stepsPerRev = 4320;
+    static constexpr float minuteSpeed = stepsPerRev / 3600.0;
+    static constexpr float hourSpeed = minuteSpeed / 12;
 
     const uint defaultSpeed = 1500;
     const float defaultAcceleration = 500;
@@ -43,10 +55,14 @@ private:
 
     TransitionDirection _direction = TransitionDirection::CLOSEST;
     bool _shuffleHands = false;
+    Mode _mode = TARGET;
     bool _useRamp = true;
+
+    Mode _prevMode = _mode;
 
     void setupMotor(AccelStepper &stepper, const MotorPins motorPins);
     void resetLimits(AccelStepper &stepper);
+    void setSpeed(float speedA, float speedB);
 
     bool moveTimed(AccelStepper &stepper, long target, long ms);
     float moveTime(float d, float u, float a, float vm);

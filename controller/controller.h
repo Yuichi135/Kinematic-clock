@@ -3,6 +3,7 @@
 
 #include "i2c.h"
 #include "time.h"
+#include <Arduino.h>
 
 using namespace Protocol;
 
@@ -23,7 +24,27 @@ public:
     void update();
 
     template <typename T>
-    void sendToAll(const T &msg);
+    void sendToAll(const T &msg)
+    {
+        for (uint8_t i = 0; i < _deviceCount; i++)
+        {
+            Serial.printf("Sending message to: 0x%02X\n", _addresses[i]);
+            if (!_i2cLink.send(_addresses[i], msg))
+                Serial.printf("Failed to send message to device 0x%02X\n", _addresses[i]);
+        }
+    }
+
+    template <typename T>
+    void send(const T &msg, int modulePos)
+    {
+        if (modulePos > _maxDevices)
+            return;
+
+        Serial.printf("Sending message to: 0x%02X\n", _addresses[modulePos]);
+        if (!_i2cLink.send(_addresses[modulePos], msg))
+            Serial.printf("Failed to send message to device 0x%02X\n", _addresses[modulePos]);
+    }
+
     void scanI2C();
 
     void showDigit(uint8_t digit, uint8_t position);

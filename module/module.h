@@ -14,6 +14,8 @@ public:
     void init();
     void update();
 
+    void updateMode(BKA30D::Mode mode);
+
 private:
     Dipswitch _dip;
     Led _led;
@@ -23,6 +25,7 @@ private:
 
     Protocol::TransitionTime _transitionMode;
     uint16_t _transitionTime;
+    Protocol::Pattern _pattern;
 
     uint _address;
     bool _connected;
@@ -40,6 +43,8 @@ private:
     void handle(Protocol::SingleTargetCommand cmd);
     void handle(Protocol::LimitsCommand cmd);
     void handle(Protocol::BehaviourCommand cmd);
+    void handle(Protocol::TimeCommand cmd);
+    void handle(Protocol::PatternCommand cmd);
 };
 
 #endif // MODULE_H
