@@ -6,6 +6,9 @@
 #include "controller.h"
 
 const char *TZ_NL = "CET-1CEST,M3.5.0,M10.5.0/3"; // Default, timezone NL
+static unsigned long lastAttempt = 0;
+static unsigned long retryDelay = 10000;
+const unsigned long maxDelay = 300000;
 
 Controller controller;
 
@@ -317,5 +320,18 @@ void setup()
 
 void loop()
 {
+    if (WiFi.status() == WL_CONNECTED)
+    {
+        retryDelay = 10000;
+    }
+    else if (millis() - lastAttempt > retryDelay)
+    {
+        lastAttempt = millis();
+        Serial.printf("Reconnecting (next try in %lu s)\n", retryDelay / 1000);
+        WiFi.disconnect();
+        WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+        retryDelay = min(retryDelay * 2, maxDelay);
+    }
+
     controller.update();
 }
