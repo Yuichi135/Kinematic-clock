@@ -1,11 +1,16 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include <ESPmDNS.h>
 #include <time.h>
 #include <ESPUI.h>
 #include "secrets.h"
 #include "controller.h"
 
 const char *TZ_NL = "CET-1CEST,M3.5.0,M10.5.0/3"; // Default, timezone NL
+static bool wasConnected = false;
+static unsigned long lastAttempt = 0;
+static unsigned long retryDelay = 10000;
+const unsigned long maxDelay = 300000;
 
 Controller controller;
 
@@ -28,6 +33,8 @@ uint16_t timedId;
 uint16_t modeId;
 uint16_t directionId;
 uint16_t shuffleHandsId;
+
+uint16_t devicesId;
 
 uint16_t ledId;
 uint16_t pulseId;
@@ -244,12 +251,32 @@ void createSetupGroup()
 {
     uint16_t panel = ESPUI.addControl(ControlType::Label, "Setup", "", ControlColor::Wetasphalt, Control::noParent);
 
+    devicesId = ESPUI.addControl(ControlType::Label, "...", "Not scanned yet", ControlColor::None, panel);
+
     ESPUI.addControl(ControlType::Button, "", "Scan I2C", ControlColor::None, panel, [](Control *sender, int event)
                      {
         if (event != B_UP)
             return;
 
-        controller.scanI2C(); });
+        uint8_t n = controller.scanI2C();
+        const uint8_t* addrs = controller.addresses();
+
+        if (n == 0) {
+            ESPUI.updateLabel(devicesId, "No devices found");
+            return;
+        }
+
+        String text;
+        text.reserve(n * 24);
+        text += String(n) + " device(s):<br>";
+        for (uint8_t i = 0; i < n; i++) {
+            char buf[24];
+            snprintf(buf, sizeof(buf), "0x%02X (DIP %u)<br>", addrs[i], addrs[i] - 0x10);
+            text += buf;
+        }
+        ESPUI.updateLabel(devicesId, text);
+    });
+    
 }
 
 void createDisplayGroup()
@@ -276,9 +303,15 @@ void createModeGroup()
 void setup()
 {
     Serial.begin(115200);
+    Serial.setTxTimeoutMs(0);
+
+    delay(3000);
+
     controller.init();
 
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    WiFi.setTxPower(WIFI_POWER_8_5dBm);
+    WiFi.setSleep(false);
 
     uint8_t timeout = 10;
     do
@@ -317,5 +350,38 @@ void setup()
 
 void loop()
 {
+
+    if (WiFi.status() == WL_CONNECTED)
+    {
+        if (!wasConnected)
+        {
+            Serial.print("Connected, IP: ");
+            Serial.println(WiFi.localIP());
+
+            MDNS.end();
+            if (MDNS.begin("clockclock"))
+            {
+                MDNS.addService("http", "tcp", 80);
+                Serial.println("mDNS: http://clockclock.local");
+            }
+            wasConnected = true;
+        }
+        retryDelay = 10000;
+    }
+    else
+    {
+        wasConnected = false;
+        if (millis() - lastAttempt > retryDelay)
+        {
+            lastAttempt = millis();
+            Serial.printf("Reconnecting (next try in %lu s)\n", retryDelay / 1000);
+            WiFi.disconnect();
+            WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+            WiFi.setTxPower(WIFI_POWER_8_5dBm);
+            WiFi.setSleep(false);
+            retryDelay = min(retryDelay * 2, maxDelay);
+        }
+    }
+
     controller.update();
 }

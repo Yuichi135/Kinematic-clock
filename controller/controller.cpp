@@ -4,15 +4,21 @@
 #include "i2c.h"
 #include "digit.h"
 
+#ifndef I2C_SDA
+#define I2C_SDA SDA
+#endif
+#ifndef I2C_SCL
+#define I2C_SCL SCL
+#endif
+
 Controller::Controller() : _i2cLink(Wire), _deviceCount(0), _mode(MANUAL), _lastDisplayTime({})
 {
-    Serial.println("Controller created");
 }
 
 void Controller::init()
 {
     Serial.println("Initializing controller...");
-    Wire.begin(_sdaPin, _sclPin);
+    Wire.begin(I2C_SDA, I2C_SCL);
     scanI2C();
 }
 
@@ -49,7 +55,7 @@ void Controller::update()
     _lastDisplayTime = now;
 }
 
-void Controller::scanI2C()
+uint8_t Controller::scanI2C()
 {
     Serial.println("Scanning...");
     _deviceCount = 0;
@@ -76,6 +82,8 @@ void Controller::scanI2C()
             Serial.printf("Error %u at 0x%02X\n", err, addr);
     }
     Serial.printf("Found %d devices\n", _deviceCount);
+
+    return _deviceCount;
 }
 
 // position 0 = left half, position 1 = right half
