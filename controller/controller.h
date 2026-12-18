@@ -45,7 +45,8 @@ public:
             Serial.printf("Failed to send message to device 0x%02X\n", _addresses[modulePos]);
     }
 
-    void scanI2C();
+    const uint8_t* addresses() const { return _addresses; }
+    uint8_t scanI2C();
 
     void showDigit(uint8_t digit, uint8_t position);
     void setMode(DisplayMode mode);
