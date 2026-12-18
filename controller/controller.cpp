@@ -13,7 +13,6 @@
 
 Controller::Controller() : _i2cLink(Wire), _deviceCount(0), _mode(MANUAL), _lastDisplayTime({})
 {
-    Serial.println("Controller created");
 }
 
 void Controller::init()
@@ -56,7 +55,7 @@ void Controller::update()
     _lastDisplayTime = now;
 }
 
-void Controller::scanI2C()
+uint8_t Controller::scanI2C()
 {
     Serial.println("Scanning...");
     _deviceCount = 0;
@@ -83,6 +82,8 @@ void Controller::scanI2C()
             Serial.printf("Error %u at 0x%02X\n", err, addr);
     }
     Serial.printf("Found %d devices\n", _deviceCount);
+
+    return _deviceCount;
 }
 
 // position 0 = left half, position 1 = right half
