@@ -4,6 +4,13 @@
 #include "i2c.h"
 #include "digit.h"
 
+#ifndef I2C_SDA
+#define I2C_SDA SDA
+#endif
+#ifndef I2C_SCL
+#define I2C_SCL SCL
+#endif
+
 Controller::Controller() : _i2cLink(Wire), _deviceCount(0), _mode(MANUAL), _lastDisplayTime({})
 {
     Serial.println("Controller created");
@@ -12,7 +19,7 @@ Controller::Controller() : _i2cLink(Wire), _deviceCount(0), _mode(MANUAL), _last
 void Controller::init()
 {
     Serial.println("Initializing controller...");
-    Wire.begin(_sdaPin, _sclPin);
+    Wire.begin(I2C_SDA, I2C_SCL);
     scanI2C();
 }
 

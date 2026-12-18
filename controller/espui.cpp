@@ -6,6 +6,7 @@
 #include "controller.h"
 
 const char *TZ_NL = "CET-1CEST,M3.5.0,M10.5.0/3"; // Default, timezone NL
+static bool wasConnected = false;
 static unsigned long lastAttempt = 0;
 static unsigned long retryDelay = 10000;
 const unsigned long maxDelay = 300000;
@@ -279,9 +280,15 @@ void createModeGroup()
 void setup()
 {
     Serial.begin(115200);
+    Serial.setTxTimeoutMs(0);
+
+    delay(3000);
+
     controller.init();
 
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    WiFi.setTxPower(WIFI_POWER_8_5dBm);
+    WiFi.setSleep(false);
 
     uint8_t timeout = 10;
     do
@@ -320,17 +327,31 @@ void setup()
 
 void loop()
 {
+
     if (WiFi.status() == WL_CONNECTED)
     {
+        Serial.printf("RSSI: %d dBm\n", WiFi.RSSI()); // CHECK STRENGTH 70+ SLEHCT
+        if (!wasConnected)
+        {
+            Serial.print("Connected, IP: ");
+            Serial.println(WiFi.localIP());
+            wasConnected = true;
+        }
         retryDelay = 10000;
     }
-    else if (millis() - lastAttempt > retryDelay)
+    else
     {
-        lastAttempt = millis();
-        Serial.printf("Reconnecting (next try in %lu s)\n", retryDelay / 1000);
-        WiFi.disconnect();
-        WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-        retryDelay = min(retryDelay * 2, maxDelay);
+        wasConnected = false;
+        if (millis() - lastAttempt > retryDelay)
+        {
+            lastAttempt = millis();
+            Serial.printf("Reconnecting (next try in %lu s)\n", retryDelay / 1000);
+            WiFi.disconnect();
+            WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+            WiFi.setTxPower(WIFI_POWER_8_5dBm);
+            WiFi.setSleep(false);
+            retryDelay = min(retryDelay * 2, maxDelay);
+        }
     }
 
     controller.update();

@@ -52,8 +52,6 @@ public:
 
 private:
     static constexpr uint8_t _maxDevices = 6;
-    static constexpr uint8_t _sdaPin = 21;
-    static constexpr uint8_t _sclPin = 22;
 
     I2CLink _i2cLink;
     uint8_t _deviceCount;
